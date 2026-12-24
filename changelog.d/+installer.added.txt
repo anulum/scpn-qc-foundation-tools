@@ -1,0 +1,1 @@
+Install the Quantum adopter with a required local source and an explicit release pin.

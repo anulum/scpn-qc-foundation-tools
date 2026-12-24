@@ -75,6 +75,20 @@ upwards across runtime, development and unknown scopes. Coverage depends
 on the GitHub dependency graph. A passing lock check alone says nothing
 about advisories.
 
+### Weekly compatibility check
+
+On Wednesdays a separate checkout resolves the newest versions allowed
+by the development manifest. The job checks the proposed lock against
+the committed tree before installing the selected environment. It runs
+the generated commit tests and the lock review tests, then checks that
+the selected lock stayed unchanged. Review the changed archives in the
+job log before proposing a dependency update. This job cannot publish a
+package or write a new lock to the repository.
+
+The offline job also exercises update recovery and commit messages
+on CPython 3.11 through 3.16, including prereleases of 3.16, and on
+Linux Arm64 with Python 3.15. These checks run without site packages.
+
 ## Python security checks
 
 Run `pixi run --locked bandit-check` or the full `pixi run --locked check`.
@@ -244,3 +258,24 @@ The proof shows that these conditions force each URL to appear exactly
 once, in any order. It assumes the parsed lists as inputs. The dependency
 review tests exercise the Python reader on reordered and malformed locks
 in temporary Git trees. The proof does not cover parsing or file contents.
+
+## Measure dependency review
+
+From a clean Linux checkout, run the following commands. Store the output
+outside the checkout so the measurement can check for local changes.
+
+```sh
+pixi run --locked python -B -W error -m unittest discover -s scripts -p test_lock_timings.py
+pixi run --locked python -B -W error scripts/measure_dependencies.py > ../dependencies.local.json
+```
+
+Each operation reads a committed Git tree and checks either the Conda
+packages or the workflow references. The timer includes Git reads and YAML
+parsing. It excludes the comparison with the initial inventory. Each series
+discards five warm-up runs and retains 101 samples in nanoseconds. The
+report gives nearest-rank percentiles and the standard uncertainty of the
+mean in microseconds. Throughput counts inventory reads per millisecond.
+
+The repository assurance workflow saves the runner report as
+`dependencies.ci.json`. Compare both reports at the same revision and
+check the reference counts and environment before quoting results.

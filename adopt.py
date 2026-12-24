@@ -163,7 +163,7 @@ def main() -> None:
     """Require both the destination release and its full source commit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
-    parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--source", type=Path, default=SOURCE, required=bool(__package__))
     parser.add_argument("--release", required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()

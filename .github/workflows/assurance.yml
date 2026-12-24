@@ -93,6 +93,97 @@ jobs:
         )
         "${inventory[@]}" --verify "$audit/report.json"
 
+    - name: Measure committed dependency inventories
+      shell: bash
+      run: |
+        set -euo pipefail
+        runner=("$RUNNER_TEMP/pixi" run --locked python -B -W error)
+        "${runner[@]}" -m unittest discover -s scripts -p test_lock_timings.py
+        "${runner[@]}" scripts/measure_dependencies.py > "$RUNNER_TEMP/dependencies.ci.json"
+        test -s "$RUNNER_TEMP/dependencies.ci.json"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: dependency-timings
+        path: ${{ runner.temp }}/dependencies.ci.json
+        if-no-files-found: error
+
+  offline-updates:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {runner: ubuntu-24.04, python: "3.11"}
+        - {runner: ubuntu-24.04, python: "3.12"}
+        - {runner: ubuntu-24.04, python: "3.13"}
+        - {runner: ubuntu-24.04, python: "3.14"}
+        - {runner: ubuntu-24.04, python: "3.15"}
+        - {runner: ubuntu-24.04, python: "3.16"}
+        - {runner: ubuntu-24.04-arm, python: "3.15"}
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: ${{ matrix.python }}
+        allow-prereleases: ${{ matrix.python == '3.16' }}
+    - name: Test recovery and message checks without installed packages
+      shell: bash
+      env:
+        EXPECTED_PYTHON: ${{ matrix.python }}
+        EXPECTED_ARCH: ${{ matrix.runner == 'ubuntu-24.04-arm' && 'aarch64' || 'x86_64' }}
+      run: |
+        set -euo pipefail
+        python -ISB -W error - <<'PY'
+        import os, platform, sys
+        version = ".".join(map(str, sys.version_info[:2]))
+        if version != os.environ["EXPECTED_PYTHON"] or platform.machine() != os.environ["EXPECTED_ARCH"]:
+            raise SystemExit("Unexpected interpreter or machine")
+        PY
+        python -ISB -W error -m unittest discover -s scripts -p test_foundation_update.py
+        python -ISB -W error -m unittest discover -s scripts -p test_commit_message.py
+
+    - name: Check the installed command and require an explicit source
+      shell: bash
+      run: bash scripts/check_wheel.sh
+
+  python-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: "3.12"
+    - name: Install the pinned build resolver
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -Im venv "$RUNNER_TEMP/contracts"
+        export PATH="$RUNNER_TEMP/contracts/bin:$PATH"
+        python -Im pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-resolver.txt
+        python -Im pip check
+    - name: Resolve and exercise the lowest supported build dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/contracts/bin/uv" pip compile --resolution lowest --group build --group assurance \
+          --python-version 3.11 --only-binary :all: --no-header --no-annotate --no-sources > "$RUNNER_TEMP/lowest"
+        awk '/^[a-zA-Z0-9]/{print $1}' requirements-minimum.txt > "$RUNNER_TEMP/approved"
+        diff -u "$RUNNER_TEMP/approved" "$RUNNER_TEMP/lowest"
+        bash scripts/check_wheel.sh --minimum
+
   controls:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -154,8 +245,12 @@ jobs:
         "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
         "$RUNNER_TEMP/typos"
         "$RUNNER_TEMP/actionlint"
+        git ls-files -z -- '*.sh' > "$RUNNER_TEMP/shell-files"
+        mapfile -d '' -t scripts < "$RUNNER_TEMP/shell-files"
+        test "${#scripts[@]}" -gt 0
+        shellcheck -- "${scripts[@]}"
         "$RUNNER_TEMP/osemgrep" scan --experimental --metrics off \
-          --config .semgrep.yml --error --strict .github/workflows adopt.py tests/*.py tools validation scripts
+          --config .semgrep.yml --error --strict .github/workflows adopt.py scpn_qc_foundation_tools tests/*.py tools validation scripts
     - name: Check unused Python code and complexity
       shell: bash
       run: |

@@ -13,6 +13,8 @@ SCPN-QC-FOUNDATION-TOOLS — Repository overview
 SCPN-QC-FOUNDATION-TOOLS distributes Python checks and tests for Quantum
 Computing Systems repositories. Adoption writes into a receiving checkout.
 
+[Build and test the standalone installer](INSTALL.md)
+
 ## Verify before adoption
 
 Run `python3 tools/preflight.py` in a trusted checkout with Python 3.11
