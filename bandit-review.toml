@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Reviewed low severity findings
+
+[review]
+
+# Git is supplied by the locked toolchain on a trusted PATH. Calls use argument lists without a shell. Bandit runs under the current interpreter in isolated mode.
+"scripts/check_bandit.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B607:b1150fa413d0d11df9766dcfe9242af6fdd985e1eb91d015bdf4f0706e58048e",
+  "B603:b1150fa413d0d11df9766dcfe9242af6fdd985e1eb91d015bdf4f0706e58048e",
+  "B603:08b70210e761443f1192165dfe5ec4bacd27a642f5e72c6934dd3f6f7962ebe8",
+]
+
+# Git is supplied by the locked toolchain on a trusted PATH. Calls use argument lists without a shell.
+"scripts/review_dependencies.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B607:607dc77d64121da57f127970d8bfff2ff3890c74a5b712e15ef46bbf3bebc93f",
+  "B603:607dc77d64121da57f127970d8bfff2ff3890c74a5b712e15ef46bbf3bebc93f",
+]
+
+# Git is supplied by the locked toolchain on a trusted PATH. Calls use argument lists without a shell. Git operates in a temporary repository.
+"scripts/test_review_dependencies.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B607:090c639c7a2a44c457993266eb07cdac95395f5f4774dd431ef65fa240ff9559",
+  "B603:090c639c7a2a44c457993266eb07cdac95395f5f4774dd431ef65fa240ff9559",
+  "B607:36c906412e793dcff180653115bb2fedcba51717afd671ae776f5c1da3a47927",
+  "B603:36c906412e793dcff180653115bb2fedcba51717afd671ae776f5c1da3a47927",
+  "B607:a53663b6396ede59326679f7341c67f79b3a7a0b333ca8794193171441f77b18",
+  "B603:a53663b6396ede59326679f7341c67f79b3a7a0b333ca8794193171441f77b18",
+]
+
+# Assertions are pytest expectations in consumer tests, never runtime guards. CLI tests pass argument lists to the current interpreter without a shell.
+"tests/test_check_shared_tools.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B101:fa87765f83868258eaaf78b43120b7011bd4e67ab2a823dbbe76710c341f7afe",
+  "B101:ba20d9b38b174987092b016683372519773741c1366604b5289eeebc6a06d183",
+  "B101:026754abdde9dad8247ac43e243c93b298285a941f6d0e12735bc4aa08ca7432",
+  "B101:fe4df31476cddfaff7cf477a9a241cfe7c0b989a1921073449a8aa8a2426df37",
+  "B101:dba4ba6c3963fa68d40013d67556fa1af6114670de061eb9e945916e6f21aba3",
+  "B101:f7f0f0f8c3028bfb111416a3154cdcf15abf73b37e709dd63da01ec97d7fcf0c",
+  "B101:ccd094732c8418e43060c55e7351f31a6725368497f4e17e2554f161ed5f52a8",
+  "B101:ad38e71a26e3886383a8eedbc9afbfd0541be9a4905c26584973e4ebf7ceef2e",
+  "B101:d78c95440763defc10d9937a87b264a56c566e0f77f0d42dd130e1f27e995b88",
+  "B101:f26d17c99eff1a5e4c28cd6171d566c6c41a81967d553ebc97ae1f51cae9ae4c",
+  "B101:781a68ea43d6c77285f203c20dab7811081bb10081d833340ca1f8ad078aad2e",
+  "B101:2f62b3297580c97db2aacaa446b39cb5d6db66d4cf03119472fe5492ace9d545",
+  "B101:e95c18183c9af8440fde51ccb3c5074fe26752bf490bbe4d930812420dfe886e",
+  "B101:bfdb07b920baaa5537311946ed15d0d9dc68e62172fac6795ff97f65c3710a1f",
+  "B603:b1bf664823232e69a21d46600566749919072f3288846a59bd6fa7cffb36d85b",
+  "B101:2b78c167a27272840ac1e0df2b6f69d0fae96facd997957ef8c6de2c504fe569",
+  "B101:2c6995e797e194cc9258e43abf86a53adea369849d9c993ee8a272f948d11834",
+]
+
+# Assertions are pytest expectations in consumer tests, never runtime guards.
+"tests/test_foundation_facts.py" = [
+  "B101:2ee47aa0186e94cd7c1d2b76b4fb221031a5d8d1026b62e9039a443b84e91900",
+  "B101:7587571b67872b114057335609027dcf513cc67a2c6a86e1c339db4210bb5fb4",
+  "B101:9239591b6803771a470a32ede2ac6d69c13a16320383cd30cecc58373961ab3d",
+  "B101:f9b8eabec99ce33d0084d144d651995f884c26b2aeff88b11e7d6aa71f3f762a",
+  "B101:22a17834fe6b1e402b542bb1d45cb11b3a554b3fc4735acbc3259e5e1bef6e4f",
+  "B101:801a1384ef56387adb75c7384b064794d372d2c49f32671ee6bc59ff2c2bc018",
+  "B101:8dc85c8b60babc9597aab842bd99c60b06a3d6bc6ca32d70777a9df6759648ed",
+  "B101:8669e471038cdf9bdbe07573743bd0528fe52cd6b5650bf2860a7da8c3ad0c8e",
+  "B101:a236320bf48245f52070678a59199b507f3b1452ff9e111dfd2e644e3f5575be",
+]
+
+# Assertions are pytest expectations in consumer tests, never runtime guards. CLI tests pass argument lists to the current interpreter without a shell. Git uses an absolute executable path.
+"tests/test_foundation_pins.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:4882bd40fd504f9325095cbff18004d5350dfb2b879d453e6321489ccbcf140f",
+  "B101:342dc3fd7143b3e2556709d1b7e279f7cf6a1560d7c45af0be16b637aacc02b3",
+  "B101:16e804078fc98992bf1f8ca213b611b1adef9d141979f8ddb160fa2781bd20b6",
+  "B101:09f426738d80ddd075041f1ac58a2e1e0a375ed33d77f73795eb7a875d8a1688",
+  "B101:88d01e66da1e4edcfb76a59ae7d995b5972c80238c7245012902398adfcafda9",
+  "B101:9914044d50eecab8d1a951cc30dfebccbebc5526ecbc82e2bbba0e33f192d619",
+  "B101:f22c6a3e4999c66b97ec2a6ffeab72c4e00fa3c2bacd2355096590298039d137",
+  "B101:bc171abe80c59726337b9700de9874eaf0328e8ced84de8d6ca3acacace53952",
+  "B101:c7581de6d386887ce2101c77a719d073b7823c2e98ccbdade1aa71c0bc075c06",
+  "B101:2edf9165495b9a638aa8e14754b2f9a6d23be538b24d544f10804e22100f6300",
+  "B101:a850bca2832d760c19ed079f685c1433450ef9d91e0fb9801849177e92f41bb0",
+  "B101:26ae1e74942dad3d7a566f6091c920689c250d96cedca15cf5aea83092b3e76f",
+  "B101:bb85c0548902b70cef7471d4cb978f63509abdb5ebe3c7cf3e308cd057fb8022",
+  "B101:bf5769ab5d26340be7d9f618c0418bb9417d9b064157d38313ecb114936f8c40",
+  "B101:8831aa6c7dc349199b585193fe967f31c87814f19bec126427ac3c8ed7f6b4fc",
+  "B603:2d63e1408ebe4124578992bc2c59e91d1a7a358f6358b6973117baa377f4b335",
+  "B101:2b78c167a27272840ac1e0df2b6f69d0fae96facd997957ef8c6de2c504fe569",
+  "B101:ee1e6e34687cf37e919cf0670c5d472aba0bdf9a8ce6fa4d0e06eddc3b2cb07a",
+  "B101:aebb9380a524656f62d8d1f8b2095ba77e918daf3af0759b49aca84350d78503",
+  "B101:ee5059198871b8821ca5da2b3fd72f5729d33a85a227fc3211d67631a7499ef3",
+  "B101:ee5059198871b8821ca5da2b3fd72f5729d33a85a227fc3211d67631a7499ef3",
+  "B101:6846e575e1e1647b480c3433dbc48dc9015740b9e07d0b061ce9a0d958c9ba54",
+  "B101:5ac5ac47088015f4e74f7143641ab590366f569427e1d63a9de8f72fb571abfe",
+]
+
+# The current interpreter runs the installer and checks in a disposable consumer without a shell.
+"validation/consumer.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:3febe60fb6f064e4eb2cc35d07930a79a992d212f29a7967a6c81f813f038bd1",
+  "B603:880562ef31a587f9b15d6092a8babaec60da5056fb5f7b92f6737901b90b19f3",
+  "B603:28835dc24cc4b633a6af77b9c4c60d29d3085ec0996ec9491c0d7235d58beb2b",
+  "B603:cdef12a495f6b6942e187169ad07ee8e5003d5c6a6ccfafcd4948ace924c5c1d",
+]
+
+# The tests run the current interpreter with isolated imports and fixed file arguments.
+# Only the missing-Pixi case replaces PATH with an empty temporary directory.
+"scripts/test_preflight.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:9fd81e7e789f8baa4db8021d75121b646ef1b4f3aa3d5e6be5b98c1f961df820",
+  "B603:9e1066d9490bde5149d32fda8b4ef8e5e3e1e1dd9217eee3f083f18125def24c",
+]
+
+# Resolve Pixi on the trusted developer PATH before switching directories.
+# execv receives the absolute executable and fixed arguments without a shell.
+"tools/preflight.py" = [
+  "B606:8d45a013f16d7522c6ef1eb8da08977214ca51962ff86742432a08142e6b1d07",
+]
+
+# Git on the trusted PATH reads an exact pinned commit. Arguments use a list without a shell.
+"adopt.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B607:2b04a6e87f98318c800b19a705d6ce04b94db66c498db2d93ad6535e4ceae7d4",
+  "B603:2b04a6e87f98318c800b19a705d6ce04b94db66c498db2d93ad6535e4ceae7d4",
+]
+
+# Assertions check the workflow contract. Bash executes the fixed ID and wheel checks from that contract in temporary directories.
+"tests/test_release_rules.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B101:cefeeb018787e89cdcf41c4ad872d24832508717714d26dd44bbf101a7eb55d7",
+  "B101:e4ba954652770eaba8b6f5982177287e4844252bb0be267f427fa302377a4ced",
+  "B101:5dced5c01d5724ab0bdf549dd4bebe8c556c18cf3192df1ba5e1a1b26340c95f",
+  "B101:d151d28ca0f7515252eda841d2d5afd5754157abadcb20364b094b6f5fd56960",
+  "B101:469a3030c69f7cd42c9f53579b89b29f2e576dccf007518a4f4c564310dba4b0",
+  "B101:d044a40cf0476292bb52d318abca29738bfc2fd7cb3554f3df9dac599f2f94ca",
+  "B101:0860d12a2ecb0554d86831d7d55127efcf67280dfeca972216a393262e8e26f0",
+  "B101:67e82df9ec4c60644ce52a0e461076effa924ade64d68e67ba1ea82044faaff1",
+  "B101:55d4270e8eabed884c43aa731c71a62d69bd5e989e55575aaef5d5a58cd836bd",
+  "B101:a7b0012bfc6f910504625e401dc1ba4e024e7a535a982104b7e7617ea22fe11b",
+  "B101:49cbb4ac4bf2e52f697c29a49d8864c9532f8ef043fe2949188576af26476a69",
+  "B101:922af18c8259362ad26ca4bafefdac670e940adce273703e8fb2adb8abd8f153",
+  "B101:6503de25b860392f8393e2fe43bd19f354eaa85a3223f24ae00929ec277dcb3b",
+  "B603:ae5da50b5e8c7133c6b7499a690f974d2940b2325955745d2685015790cc78e2",
+  "B101:639219e09588aab7d4472307cb71b2461ab8af962e5c85c9f1c2ace9f83685e4",
+  "B101:b55ba83c06591e1ad511e3c4bfaa13cb500aa5798c54af5ba023e7cf18cf564f",
+  "B101:9fd61cbabf64c05842c51488be75a862aae48339f8605d302924faf2a58f21ff",
+]
+
+# Isolated current interpreter, fixed unittest arguments, disposable working tree,
+# no shell and a bounded timeout. Only trusted repository tests run.
+"scripts/check_mutations.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:adcd6166436d8cb58d03eb6ff5a3deb462bb3ed523422c1c002e7218b90210d0",
+]
+
+# The archive test resolves Git on the locked toolchain PATH and fetches a fixed
+# local revision into a temporary bare repository. CLI tests use this interpreter
+# in isolated mode. All four calls pass argument lists without a shell, with a
+# 60-second limit and disposable destinations.
+"validation/test_adoption.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:fd3b5b260e3c4c71657220c898d05599e4f58b1c8af05a9847c42f54fcb916af",
+  "B603:d6c15d9938e83b58aebdaabdff3d49c0d8d9b7ba5060771cc34add062baf37ec",
+  "B603:2106c2fb48e8e6127a972f8e0574d94dcb19ed5ba329912362e05120d9606e6a",
+  "B603:f25b89e2c12e1f84ea3a6e5c2f27fafa434e022d48070ea2f06c11dee2ed7583",
+]

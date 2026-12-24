@@ -1,0 +1,224 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Repository assurance
+
+name: Repository assurance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bandit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - name: Verify Pixi and run the locked Bandit and typing checks
+      shell: bash
+      run: |
+        set -euo pipefail
+        archive="$RUNNER_TEMP/pixi.tar.gz"
+        curl --proto '=https' -fsSL --retry 2 -o "$archive" \
+          https://github.com/prefix-dev/pixi/releases/download/v0.86.0/pixi-x86_64-unknown-linux-musl.tar.gz
+        printf '%s  %s\n' 2cc953162d7e5d2023d2063743c7c7a1a1f3230d603e25203943246309803479 "$archive" | sha256sum --check --strict -
+        tar xzf "$archive" -C "$RUNNER_TEMP" pixi
+        "$RUNNER_TEMP/pixi" run --locked bandit-check
+        "$RUNNER_TEMP/pixi" run --locked typecheck
+    - name: Exercise commit rules with Hypothesis, pytest-randomly and typeguard
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked test-properties'
+    - name: Check commit message test sensitivity
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked test-mutations'
+    - name: Run the documented commit message examples
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked test-examples'
+    - name: Check tracked Python files with Pyright
+      shell: bash
+      run: |
+        set -euo pipefail
+        dest="$RUNNER_TEMP/pyright-1.1.414"
+        mkdir -p "$dest/bin"
+        curl --proto '=https' -fsSL --retry 2 -o "$dest/tool.tgz" \
+          https://registry.npmjs.org/pyright/-/pyright-1.1.414.tgz
+        digest=bf5f473f6167c0d14175492c3263d783b4489a6956e1c06c18e15228e3a3fa42
+        printf '%s  %s\n' "$digest" "$dest/tool.tgz" | sha256sum --check --strict -
+        tar -xzf "$dest/tool.tgz" -C "$dest"
+        chmod 755 "$dest/package/index.js"
+        ln -s ../package/index.js "$dest/bin/pyright"
+        git ls-files -z -- '*.py' '*.pyi' > "$dest/paths"
+        mapfile -d '' -t files < "$dest/paths"
+        test "${#files[@]}" -gt 0
+        export PYTHONPATH="$PWD/tools:$PWD/scripts:$PWD/stubs"
+        "$dest/bin/pyright" --pythonpath "$PWD/.pixi/envs/default/bin/python" "${files[@]}"
+    - name: Check copyright and licence metadata with REUSE
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked reuse --no-multiprocessing lint'
+    - name: Check locked Python distributions against the PyPI advisory database
+      shell: bash
+      run: |
+        set -euo pipefail
+        audit=$(mktemp -d "$RUNNER_TEMP/osv.XXXXXXXX")
+        scanner="$audit/osv-scanner"
+        curl --proto '=https' -fsSL --retry 2 -o "$scanner" \
+          https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+        printf '%s  %s\n' fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 "$scanner" | sha256sum --check --strict -
+        chmod 700 "$scanner"
+        inventory=("$RUNNER_TEMP/pixi" run --locked python -ISB scripts/osv_inventory.py)
+        "${inventory[@]}" > "$audit/requirements.txt"
+        (
+          cd "$audit"
+          export XDG_CACHE_HOME="$audit/cache"
+          "$scanner" scan source --offline --download-offline-databases --all-packages \
+            --format json --lockfile requirements.txt > report.json || {
+              cat report.json
+              exit 1
+            }
+          test -s "$XDG_CACHE_HOME/osv-scalibr/PyPI/all.zip"
+        )
+        "${inventory[@]}" --verify "$audit/report.json"
+
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Generate an SPDX inventory with Syft
+      uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+      with:
+        format: spdx-json
+        syft-version: v1.20.0
+        artifact-name: inventory.spdx.json
+        upload-artifact: true
+        upload-artifact-retention: 7
+        upload-release-assets: false
+        dependency-snapshot: false
+    - name: Verify and unpack tools outside the checkout
+      working-directory: ${{ runner.temp }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        fetch() {
+          curl --proto '=https' -fsSL "$1" -o "$2"
+          printf '%s  %s\n' "$3" "$2" | sha256sum --check -
+        }
+        fetch https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz gitleaks.tar.gz \
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        tar xzf gitleaks.tar.gz gitleaks
+        fetch https://github.com/crate-ci/typos/releases/download/v1.53.0/typos-v1.53.0-x86_64-unknown-linux-musl.tar.gz typos.tar.gz \
+          e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
+        tar xzf typos.tar.gz ./typos
+        fetch https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz actionlint.tar.gz \
+          8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        tar xzf actionlint.tar.gz actionlint
+        fetch https://github.com/astral-sh/ruff/releases/download/0.15.10/ruff-x86_64-unknown-linux-gnu.tar.gz ruff.tar.gz \
+          e3e9e5c791542f00d95edc74a506e1ac24efc0af9574de01ab338187bf1ff9f6
+        tar xzf ruff.tar.gz --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
+        base=https://files.pythonhosted.org/packages
+        directory=f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee
+        fetch "$base/$directory/vulture-2.16-py3-none-any.whl" vulture.whl \
+          6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee
+        directory=0b/79/02f1fcff3b474a5f46d3502f51c894bf4f1d99e401061474b0bf4cb723f0
+        tags=cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315
+        fetch "$base/$directory/semgrep-1.189.0-$tags-none-manylinux_2_34_x86_64.whl" semgrep.whl \
+          9e811f0c93b0ca03a3c7400aa9ba9626ff665ca077172070a0d0f97c45f88739
+        engine=semgrep-1.189.0.data/purelib/semgrep/bin
+        unzip -p semgrep.whl "$engine/semgrep-core" > osemgrep
+        unzip -jq semgrep.whl "$engine/libs/*" -d libs
+        chmod 755 osemgrep
+    - name: Check history, spelling, workflows and Semgrep rules
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+        "$RUNNER_TEMP/typos"
+        "$RUNNER_TEMP/actionlint"
+        "$RUNNER_TEMP/osemgrep" scan --experimental --metrics off \
+          --config .semgrep.yml --error --strict .github/workflows adopt.py tests/*.py tools validation scripts
+    - name: Check unused Python code and complexity
+      shell: bash
+      run: |
+        set -euo pipefail
+        git ls-files -z -- '*.py' > "$RUNNER_TEMP/python-files"
+        mapfile -d '' -t files < "$RUNNER_TEMP/python-files"
+        test "${#files[@]}" -gt 0
+        PYTHONPATH="$RUNNER_TEMP/vulture.whl" python3 -P -B -S -m vulture --min-confidence 80 -- "${files[@]}"
+        "$RUNNER_TEMP/ruff" check --isolated --no-cache --ignore-noqa --select "C901" \
+          --config lint.mccabe.max-complexity=10 -- "${files[@]}"
+
+  codeql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: github/codeql-action/init@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+      with:
+        languages: actions, python
+        build-mode: none
+    - uses: github/codeql-action/analyze@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+      with:
+        upload: never
+        upload-database: false
+        output: ${{ runner.temp }}/sarif
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: codeql
+        path: ${{ runner.temp }}/sarif/*.sarif
+        if-no-files-found: error
+        retention-days: 7
+
+  scorecard:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Analyse with the source-matched immutable image
+      uses: docker://ghcr.io/ossf/scorecard-action@sha256:1e1481c65fc2407d3fd6ab18a23c741eb4d1c0d9359ebafc4b3ab13aa61d8627
+      env:
+        INPUT_RESULTS_FILE: scorecard-results.json
+        INPUT_RESULTS_FORMAT: json
+        INPUT_REPO_TOKEN: ${{ github.token }}
+        INPUT_INTERNAL_DEFAULT_TOKEN: ${{ github.token }}
+        INPUT_PUBLISH_RESULTS: 'false'
+        INPUT_FILE_MODE: archive
+        INPUT_INTERNAL_PUBLISH_BASE_URL: https://api.scorecard.dev
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: scorecard
+        path: scorecard-results.json
+        if-no-files-found: error
+        retention-days: 7

@@ -1,0 +1,1 @@
+Check locked Python distributions for OSV advisories and verify the scanned inventory.

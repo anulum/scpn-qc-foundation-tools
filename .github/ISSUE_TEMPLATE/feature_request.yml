@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Propose a change
+---
+name: Propose a change
+description: Propose a change for SCPN-QC-FOUNDATION-TOOLS.
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use only information you may publish. Report security issues privately
+        to protoscience@anulum.li. Omit credentials, personal data, provider
+        credentials and private job identifiers.
+  - type: textarea
+    id: need
+    attributes:
+      label: "Which consumer or workflow needs a change?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed behaviour and alternatives"
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: "Compatibility impact and verification plan"
+    validations:
+      required: true

@@ -1,0 +1,1 @@
+A Lean proof and Git tests check that each locked package has exactly one reference.

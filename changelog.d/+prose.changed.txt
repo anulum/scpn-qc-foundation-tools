@@ -1,0 +1,1 @@
+Vale now checks Markdown prose before commit using local rules.

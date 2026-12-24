@@ -1,0 +1,1 @@
+Local checks and CI now flag new Bandit findings across tracked Python files.

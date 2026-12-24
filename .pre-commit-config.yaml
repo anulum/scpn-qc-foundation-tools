@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Local checks
+
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: Check staged changes for secrets
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        stages: [pre-commit]
+        pass_filenames: false
+        always_run: true
+      - id: typos
+        name: Check spelling
+        entry: typos --
+        language: system
+        stages: [pre-commit]
+        types: [text]
+      - id: actionlint
+        name: Check GitHub Actions workflows
+        entry: actionlint
+        language: system
+        stages: [pre-commit]
+        files: '^\.github/workflows/[^/]+\.ya?ml$'
+      - id: yamllint
+        name: Check YAML
+        entry: yamllint --strict
+        language: system
+        stages: [pre-commit]
+        files: '\.ya?ml$'
+      - id: pymarkdown
+        name: Check Markdown
+        entry: pymarkdown --config .pymarkdown.yaml scan
+        language: system
+        stages: [pre-commit]
+        files: '\.md$'
+      - id: taplo
+        name: Check TOML formatting
+        entry: taplo fmt --check
+        language: system
+        stages: [pre-commit]
+        files: '\.toml$'
+      - id: vale
+        name: Check documentation prose
+        entry: vale --config=.vale.ini
+        language: system
+        stages: [pre-commit]
+        files: '\.md$'
+      - id: commit-subject
+        name: Check the commit subject
+        entry: python3 -I -B scripts/check_commit_message.py
+        language: system
+        stages: [commit-msg]
+        always_run: true

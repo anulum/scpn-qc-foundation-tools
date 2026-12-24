@@ -1,0 +1,1 @@
+The local preflight command runs the locked project checks and builds the documentation.

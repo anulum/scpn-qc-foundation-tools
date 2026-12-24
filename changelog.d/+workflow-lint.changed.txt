@@ -1,0 +1,1 @@
+Check GitHub Actions workflows with actionlint before commits and in CI.

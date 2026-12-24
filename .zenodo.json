@@ -1,0 +1,13 @@
+{
+  "title": "SCPN-QC-FOUNDATION-TOOLS",
+  "creators": [
+    {
+      "name": "Šotek, Miroslav",
+      "orcid": "0009-0009-3560-0851",
+      "affiliation": "ANULUM"
+    }
+  ],
+  "description": "Python tools for adopting and verifying pinned foundation files and repository facts in quantum computing projects.",
+  "upload_type": "software",
+  "license": "AGPL-3.0-or-later"
+}

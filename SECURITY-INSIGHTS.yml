@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Security Insights
+---
+header:
+  schema-version: '2.2.0'
+  last-reviewed: '2026-12-24'
+  last-updated: '2026-12-24'
+  url: https://github.com/anulum/scpn-qc-foundation-tools/blob/main/SECURITY-INSIGHTS.yml
+  comment: >-
+    Change requests follow CONTRIBUTING.md and the licence.
+    No automated submission channel or bounty is advertised.
+project:
+  name: SCPN-QC-FOUNDATION-TOOLS
+  homepage: https://github.com/anulum/scpn-qc-foundation-tools
+  administrators:
+    - name: Miroslav Šotek
+      email: protoscience@anulum.li
+      primary: true
+  repositories:
+    - name: scpn-qc-foundation-tools
+      url: https://github.com/anulum/scpn-qc-foundation-tools
+      comment: Primary repository for SCPN-QC-FOUNDATION-TOOLS.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/anulum/scpn-qc-foundation-tools/blob/main/SECURITY.md
+    comment: Report privately by email without sensitive data.
+    contact:
+      name: Miroslav Šotek
+      email: protoscience@anulum.li
+      primary: true
+repository:
+  url: https://github.com/anulum/scpn-qc-foundation-tools
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: false
+  core-team:
+    - name: Miroslav Šotek
+      email: protoscience@anulum.li
+      primary: true
+  license:
+    expression: AGPL-3.0-or-later
+    url: https://github.com/anulum/scpn-qc-foundation-tools/blob/main/LICENSE
+  security:
+    assessments:
+      self:
+        comment: See docs/THREAT_MODEL.md for the trust boundaries and mitigations.

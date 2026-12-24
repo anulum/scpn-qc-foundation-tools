@@ -1,0 +1,1 @@
+Pull requests now compare locked Conda packages and external workflow references.

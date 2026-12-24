@@ -1,0 +1,1 @@
+Pyright checks tracked Python sources in the assurance workflow.

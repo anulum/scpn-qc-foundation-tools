@@ -1,0 +1,1 @@
+The installer refuses a symbolic link as the consumer root before writing files.

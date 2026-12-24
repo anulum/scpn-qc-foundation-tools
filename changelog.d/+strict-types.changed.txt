@@ -1,0 +1,1 @@
+Check Python sources and tests with strict mypy locally and in CI.

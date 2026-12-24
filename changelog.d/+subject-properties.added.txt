@@ -1,0 +1,1 @@
+Generated commit message tests check spacing and file preservation in random order.

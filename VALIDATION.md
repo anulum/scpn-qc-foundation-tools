@@ -1,0 +1,79 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+SCPN-QC-FOUNDATION-TOOLS — Validation guide
+-->
+
+# Validating SCPN-QC-FOUNDATION-TOOLS
+
+## Local checks
+
+Run from a trusted checkout on Linux x86-64 with Python 3.11 or later
+and Pixi 0.86.0 available on PATH. The local Git history must include
+the commits for 0.2.0 and 0.2.1. A source archive alone lacks these objects.
+
+```sh
+python3 tools/preflight.py
+```
+
+With a populated cache, add `--offline`. A successful run returns 0
+and builds `site/index.html` from `handbook/`. The architecture documents
+under `docs/` are repository references. Review their links separately.
+A missing lockfile or failed task must stop the run. A site left by an
+earlier build cannot establish success.
+
+## What the result covers
+
+Run `pixi run --locked test-adoption` for installation, upgrade and
+refusal cases. Run `pixi run --locked test` to exercise the 0.2.0
+snapshot in a temporary project.
+The rehearsal checks the manifest, preserves the consumer preflight,
+runs the shared checks and changes a managed file to confirm rejection.
+A successful run ends with `Modified release refused`.
+
+The consumer still needs to run its own pin maintenance tests with
+`command_runner` and release tests with `workflow_yaml` when present. A successful rehearsal cannot establish that an existing
+project’s configuration or provenance receipts are correct.
+
+Run the separate [scanner and hook checks](CHECKS.md) as applicable.
+Record the commit and command with each result. The [architecture](ARCHITECTURE.md)
+describes what remains under project control.
+
+## Rehearse a project update
+
+Use Python 3.11 or later on Linux in an idle, backed-up checkout. Use
+only a trusted FABRICA packet with an independently approved packet
+SHA-256. A digest alone cannot authenticate its author. Store the packet
+privately outside the checkout because it includes both versions and
+local project facts.
+
+```sh
+pixi run test-update
+python3 -I -B scripts/foundation_update.py check "$root" "$project_id" "$packet" "$packet_sha256"
+python3 -I -B scripts/foundation_update.py apply "$root" "$project_id" "$packet" "$packet_sha256"
+```
+
+Check reports remaining files. Apply writes the receipt last. A repeated
+apply after completion writes zero files. After interruption, inspect the
+checkout and use the same arguments with `resume` to finish or `restore`
+to undo the completed prefix in reverse order. Exit 2 requires inspection.
+Unexpected edits or out-of-order changes block recovery.
+
+The directory lock coordinates cooperating writers. Each replacement
+is atomic, but a crash can leave a partial update, temporary files or
+empty directories. Keep other writers and readers out until verification.
+Recovery restores managed contents and permission bits only.
+
+## Strict Python checks
+
+Run `pixi run --locked typecheck` at the repository root. The locked
+mypy checks source and tests against Python 3.11. Both the local
+`check` task and the assurance workflow run this check.
+
+The declarations in `stubs/` describe the receiving project's child
+process and workflow reader interfaces. Verify the implementations in
+the receiver before adoption. The declarations supply no runtime code.

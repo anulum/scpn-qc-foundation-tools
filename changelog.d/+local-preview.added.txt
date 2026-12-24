@@ -1,0 +1,1 @@
+Preview pending changes with `pixi run --locked changes` before updating the changelog.

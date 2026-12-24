@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Report a problem
+---
+name: Report a problem
+description: Report a problem for SCPN-QC-FOUNDATION-TOOLS.
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use only information you may publish. Report security issues privately
+        to protoscience@anulum.li. Omit credentials, personal data, provider
+        credentials and private job identifiers.
+  - type: textarea
+    id: revision
+    attributes:
+      label: "Affected revision and environment"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Minimal steps or affected documentation section"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Expected and observed behaviour"
+    validations:
+      required: true

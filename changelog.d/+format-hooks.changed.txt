@@ -1,0 +1,1 @@
+Local commit hooks now check YAML, Markdown and TOML files.

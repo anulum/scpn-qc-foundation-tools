@@ -1,0 +1,1 @@
+Security Insights describes licensing and private vulnerability reporting.

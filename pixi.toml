@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Development environment
+
+[workspace]
+name = "scpn-qc-foundation-tools"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.14.*"
+reuse = "6.*"
+git = "2.*"
+typos = "1.*"
+pytest = ">=9.2,<10"
+coverage = "7.*"
+mkdocs = "1.6.*"
+towncrier = ">=24,<30"
+bandit = "1.9.*"
+mypy = ">=1.19,<3"
+types-pyyaml = ">=6.0.12.20261223,<7"
+playwright-python = ">=1.66.1,<2"
+hypothesis = ">=6.177.3,<7"
+pytest-randomly = ">=5.1.0,<6"
+typeguard = ">=4.7.0,<5"
+
+[tasks]
+typecheck = "python -I -B -m mypy --config-file pyproject.toml"
+test-properties = { cmd = [
+  "python",
+  "-I",
+  "-B",
+  "-W",
+  "error",
+  "-m",
+  "pytest",
+  "-p",
+  "no:cacheprovider",
+  "-p",
+  "pytest_randomly",
+  "-p",
+  "_hypothesis_pytestplugin",
+  "-p",
+  "typeguard._pytest_plugin",
+  "--typeguard-packages=check_commit_message",
+  "--hypothesis-show-statistics",
+  "scripts/test_subject_properties.py",
+  "scripts/test_commit_message.py",
+], env = { PYTEST_DISABLE_PLUGIN_AUTOLOAD = "1", HYPOTHESIS_STORAGE_DIRECTORY = ".pixi/hypothesis" } }
+test-mutations = "python -I -B -W error scripts/check_mutations.py"
+test-examples = "python -I -B -W error scripts/check_examples.py --doctest docs/examples/commit-message.md"
+test-commit-message = "python -B -W error -m unittest discover -s scripts -p test_commit_message.py"
+bandit-check = "python -I -B scripts/check_bandit.py"
+changes = "towncrier build --draft --version Unreleased"
+docs = "mkdocs build --strict"
+licenses = "reuse --no-multiprocessing lint"
+spelling = "typos"
+test = "python -B -W error validation/consumer.py"
+test-adoption = "python -B -W error -m unittest discover -s validation -p test_adoption.py"
+test-update = "python -B -W error -m unittest discover -s scripts -p test_foundation_update.py"
+check = { depends-on = [
+  "typecheck",
+  "test-update",
+  "test-properties",
+  "test-mutations",
+  "test-examples",
+  "test-commit-message",
+  "bandit-check",
+  "changes",
+  "licenses",
+  "spelling",
+  "test",
+  "test-adoption",
+] }
+test-preflight = "python -B -W error -m unittest discover -s scripts -p test_preflight.py"
+preflight = { depends-on = ["test-preflight", "check", "docs"] }
