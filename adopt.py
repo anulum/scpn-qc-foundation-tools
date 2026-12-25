@@ -49,13 +49,44 @@ EXTRA = "tests/test_release_rules.py"
 
 
 def _digest(files: dict[str, str]) -> str:
-    """Bind names and template digests independently of JSON layout."""
+    """Bind names and template digests independently of JSON layout.
+
+    Parameters
+    ----------
+    files : dict[str, str]
+        Template paths mapped to their SHA-256 digests.
+
+    Returns
+    -------
+    str
+        SHA-256 digest of the canonical inventory.
+    """
     data = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(data).hexdigest()
 
 
 def _templates(source: Path, release: str, revision: str) -> dict[str, bytes]:
-    """Read the pinned Git tree without executing its installer."""
+    """Read the pinned Git tree without executing its installer.
+
+    Parameters
+    ----------
+    source : Path
+        Local Git repository containing the release.
+    release : str
+        Version listed in the pin table.
+    revision : str
+        Full commit identifier paired with the version.
+
+    Returns
+    -------
+    dict[str, bytes]
+        Python files under tools and tests, keyed by relative path.
+
+    Raises
+    ------
+    ValueError
+        The release and revision do not form a known pair.
+    """
     if release not in PINS or PINS[release][0] != revision:
         raise ValueError("unknown release or incorrect source revision")
     data = subprocess.check_output(
@@ -81,7 +112,23 @@ def _templates(source: Path, release: str, revision: str) -> dict[str, bytes]:
 
 
 def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """Reject a manifest with competing values for one key."""
+    """Reject a manifest with competing values for one key.
+
+    Parameters
+    ----------
+    pairs : list[tuple[str, object]]
+        Key and value pairs from one JSON object.
+
+    Returns
+    -------
+    dict[str, object]
+        The decoded object.
+
+    Raises
+    ------
+    ValueError
+        A key occurs more than once.
+    """
     result = dict(pairs)
     if len(result) != len(pairs):
         raise ValueError("duplicate manifest key")
@@ -89,7 +136,27 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def _installed(root: Path, name: str, release: str) -> set[str]:
-    """Verify the previous inventory and rendered files before any replacement."""
+    """Verify the previous inventory and rendered files before any replacement.
+
+    Parameters
+    ----------
+    root : Path
+        Consumer checkout containing the manifest.
+    name : str
+        Repository name used in file headers.
+    release : str
+        Requested version to compare with the installed version.
+
+    Returns
+    -------
+    set[str]
+        Relative paths managed by the installed release.
+
+    Raises
+    ------
+    ValueError
+        The manifest or files differ from the pins, or the request is a downgrade.
+    """
     doc = json.loads((root / MANIFEST).read_bytes(), object_pairs_hook=_unique)
     if not isinstance(doc, dict) or set(doc) != {"source", "release", "files"}:
         raise ValueError("invalid release manifest")
@@ -114,7 +181,20 @@ def _installed(root: Path, name: str, release: str) -> set[str]:
 
 
 def _guard(root: Path, keys: set[str]) -> None:
-    """Require real directories and ordinary, unshared destination files."""
+    """Require real directories and ordinary, unshared destination files.
+
+    Parameters
+    ----------
+    root : Path
+        Consumer checkout.
+    keys : set[str]
+        Relative paths to check before writing.
+
+    Raises
+    ------
+    ValueError
+        A destination uses a link, a missing directory or an unexpected file type.
+    """
     for folder in (root / "tools", root / "tests"):
         if folder.is_symlink() or not folder.is_dir():
             raise ValueError("unsafe target directory")
@@ -127,7 +207,34 @@ def _guard(root: Path, keys: set[str]) -> None:
 
 
 def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> list[str]:
-    """Apply a verified snapshot and leave consumer-owned files intact."""
+    """Apply a verified snapshot and leave consumer-owned files intact.
+
+    Parameters
+    ----------
+    root : Path
+        Consumer checkout with tools/foundation.toml and a tests directory.
+    release : str
+        Version to install.
+    revision : str
+        Full commit identifier pinned to the requested version.
+    source : Path
+        Local Git repository containing the release. Defaults to the script directory.
+
+    Returns
+    -------
+    list[str]
+        Planned paths including the manifest and any unchanged files.
+
+    Raises
+    ------
+    ValueError
+        A pin, repository name, destination or installed file fails verification.
+
+    Notes
+    -----
+    Git and file errors propagate to the caller. Writes are sequential.
+    An interrupted write can leave the checkout partially updated.
+    """
     if root.is_symlink():
         raise ValueError("root link")
     templates = _templates(source, release, revision)
@@ -163,7 +270,9 @@ def main() -> None:
     """Require both the destination release and its full source commit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
-    parser.add_argument("--source", type=Path, default=SOURCE, required=bool(__package__))
+    parser.add_argument(
+        "--source", type=Path, default=SOURCE, required=bool(__package__)
+    )
     parser.add_argument("--release", required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()

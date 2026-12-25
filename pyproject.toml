@@ -49,3 +49,9 @@ strict = true
 python_version = "3.11"
 files = ["."]
 mypy_path = "$MYPY_CONFIG_FILE_DIR/stubs"
+
+[tool.ruff.lint]
+extend-select = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"

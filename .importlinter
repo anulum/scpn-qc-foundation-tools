@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Keep package imports independent of the installer
+
+[importlinter]
+root_package = scpn_qc_foundation_tools
+
+[importlinter:contract:package]
+name = Importing the package must leave the installer unloaded
+type = forbidden
+source_modules = scpn_qc_foundation_tools
+forbidden_modules = scpn_qc_foundation_tools.__main__
+as_packages = False

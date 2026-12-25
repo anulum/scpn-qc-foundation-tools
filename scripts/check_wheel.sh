@@ -17,8 +17,8 @@ trap 'rm -rf -- "$work"' EXIT
 
 case "$#:${1-}" in
     0:) requirements="requirements-build.txt" ;;
-    1:--minimum) requirements="requirements-minimum.txt" ;;
-    *) echo "Usage: $0 [--minimum]" >&2; exit 2 ;;
+    1:--minimum|2:--minimum) requirements="requirements-minimum.txt" ;;
+    *) echo "Usage: $0 [--minimum [WHEEL_DIR]]" >&2; exit 2 ;;
 esac
 python -Im venv "$work/build"
 build="$work/build/bin"
@@ -97,3 +97,9 @@ test "$rc" = 2
 test ! -s denied
 test "$(find consumer -type f)" = consumer/tools/foundation.toml
 echo "Installed command requires an explicit source and refuses an incorrect pin"
+
+if [[ $# == 2 ]]; then
+    cd "$root"
+    mkdir -- "$2"
+    cp -- "$work"/dist/*.whl "$2/"
+fi

@@ -166,13 +166,13 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: "3.12"
-    - name: Install the pinned build resolver
+    - name: Install the resolver and interface checks
       shell: bash
       run: |
         set -euo pipefail
         python -Im venv "$RUNNER_TEMP/contracts"
         export PATH="$RUNNER_TEMP/contracts/bin:$PATH"
-        python -Im pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-resolver.txt
+        python -Im pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-contracts.txt
         python -Im pip check
     - name: Resolve and exercise the lowest supported build dependencies
       shell: bash
@@ -182,7 +182,23 @@ jobs:
           --python-version 3.11 --only-binary :all: --no-header --no-annotate --no-sources > "$RUNNER_TEMP/lowest"
         awk '/^[a-zA-Z0-9]/{print $1}' requirements-minimum.txt > "$RUNNER_TEMP/approved"
         diff -u "$RUNNER_TEMP/approved" "$RUNNER_TEMP/lowest"
-        bash scripts/check_wheel.sh --minimum
+        bash scripts/check_wheel.sh --minimum "$RUNNER_TEMP/verified-wheel"
+    - name: Check the installer interface and installed package
+      shell: bash
+      run: |
+        set -euo pipefail
+        export PATH="$RUNNER_TEMP/contracts/bin:$PATH"
+        griffe check --no-inspection --against 57d82a34e7f08723e62155543a473627698fc1e2 --search . adopt
+        package="$RUNNER_TEMP/package"
+        mkdir "$package"
+        python -Im pip install --no-index --no-deps --target "$package" "$RUNNER_TEMP"/verified-wheel/*.whl
+        cmp adopt.py "$package/scpn_qc_foundation_tools/__main__.py"
+        cp .importlinter pyproject.toml "$package/"
+        cd "$package"
+        lint-imports --no-cache
+        deptry scpn_qc_foundation_tools
+        ruff check --no-cache --select D scpn_qc_foundation_tools
+        pydoclint --style numpy --skip-checking-short-docstrings false scpn_qc_foundation_tools
 
   controls:
     runs-on: ubuntu-24.04

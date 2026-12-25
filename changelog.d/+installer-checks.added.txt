@@ -1,0 +1,1 @@
+Check installer API compatibility, package imports, dependencies and docstrings on each build.
