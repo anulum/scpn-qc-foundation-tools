@@ -10,10 +10,10 @@ SCPN-QC-FOUNDATION-TOOLS — Offline installation
 
 # Install the Quantum adopter
 
-This development wheel carries the installer. The supported source
-revisions stay in a separate local Git repository. The installer needs Git
-on the executable search path and Python 3.11 or later. It writes into
-the receiving checkout. Test only with a disposable copy.
+This development wheel checks installed files and installs pinned releases.
+Both operations require Python 3.11 or later. Installation also needs Git
+on the executable search path and a local repository containing the chosen
+commit. Test installation with a disposable copy of the receiving checkout.
 
 ## Build and install
 
@@ -35,6 +35,22 @@ python3.15 -m venv "$work/tools"
 "$work/tools/bin/scpn-qc-foundation-tools" --help
 ```
 
+## Check installed files without Git
+
+Set `checkout` to the receiving project. Use the expected version and
+its full source commit. The following command checks version 0.2.5.
+
+```sh
+"$work/tools/bin/scpn-qc-foundation-tools" "$checkout" --verify-only \
+    --release 0.2.5 --revision 533c248e3d9f12653a9aed279df77bb92b30135f
+```
+
+The command reads the repository name from `tools/foundation.toml`.
+It compares `tools/shared-tools.json` with the pinned inventory, then
+checks each file with its repository header. It prints the number of
+verified files as JSON. An error returns status 2 and leaves the files
+untouched. The check accepts versions 0.2.0 through 0.2.5.
+
 ## Supply the pinned source
 
 Set `checkout` to a disposable receiving project prepared according to
@@ -49,7 +65,7 @@ A new Git history with identical files cannot supply an absent commit.
 
 The installed module also accepts these arguments through
 `python -m scpn_qc_foundation_tools`. Both installed forms require
-`--source`. The original checkout command `python3 -I adopt.py` continues
+`--source` for installation. The checkout command `python3 -I adopt.py` continues
 to default to the directory of the script. Verify the receiving project's
 own pins and preflight after each adoption.
 

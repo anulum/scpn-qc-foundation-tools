@@ -158,10 +158,13 @@
 
 # The archive test resolves Git on the locked toolchain PATH and fetches a fixed
 # local revision into a temporary bare repository. CLI tests use this interpreter
-# in isolated mode. All four calls pass argument lists without a shell, with a
-# 60-second limit and disposable destinations.
+# in isolated mode. Two checks run the verifier without Git and reject a
+# conflicting source argument. All six calls pass argument lists without a
+# shell, with a 60-second limit and disposable destinations.
 "validation/test_adoption.py" = [
   "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:d55337198323d7bffac133fd4e36fb3a7500f2d88b867215d246bbd33f2dec44",
+  "B603:8aec13e573ff05f4a5281f13fe6448a9d751eb1997959aa78c491f45cae11819",
   "B603:fd3b5b260e3c4c71657220c898d05599e4f58b1c8af05a9847c42f54fcb916af",
   "B603:d6c15d9938e83b58aebdaabdff3d49c0d8d9b7ba5060771cc34add062baf37ec",
   "B603:2106c2fb48e8e6127a972f8e0574d94dcb19ed5ba329912362e05120d9606e6a",

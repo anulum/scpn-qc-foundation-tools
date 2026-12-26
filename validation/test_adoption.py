@@ -9,6 +9,7 @@
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -16,13 +17,14 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from adopt import FACTS, MANIFEST, PINS, adopt
+from adopt import FACTS, MANIFEST, PINS, adopt, verify
 
 
 class Adoption(unittest.TestCase):
     """A refusal must leave the receiver unchanged."""
 
     def setUp(self) -> None:
+        """Prepare a disposable checkout with consumer-owned facts."""
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -56,6 +58,75 @@ class Adoption(unittest.TestCase):
         self.install("0.2.1")
         self.assertEqual(self.snapshot(), before)
         self.refuse("downgrade")
+
+    def test_all_receipts(self) -> None:
+        """Verify actual release files before and after every upgrade."""
+        for patch, expected in enumerate((9, 9, 10, 10, 10, 10)):
+            release = f"0.2.{patch}"
+            with self.subTest(release=release):
+                self.install(release)
+                before = self.snapshot()
+                self.assertEqual(verify(self.root, release, PINS[release][0]), expected)
+                self.assertEqual(self.snapshot(), before)
+        self.refuse("downgrade")
+
+    def test_verify_exact_release(self) -> None:
+        """Reject both a different receipt and a mismatched source revision."""
+        self.install("0.2.4")
+        before = self.snapshot()
+        for other in ("0.2.3", "0.2.5"):
+            with self.subTest(release=other):
+                with self.assertRaisesRegex(ValueError, "installed release"):
+                    verify(self.root, other, PINS[other][0])
+                with self.assertRaisesRegex(ValueError, "source revision"):
+                    verify(self.root, "0.2.4", PINS[other][0])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_offline_command(self) -> None:
+        """Check an existing release even when Git is unavailable."""
+        self.install("0.2.5")
+        command = [
+            sys.executable, "-IB", "adopt.py", str(self.root), "--verify-only",
+            "--release", "0.2.5", "--revision", PINS["0.2.5"][0],
+        ]
+        before = self.snapshot()
+        result = subprocess.run(
+            command, env={**os.environ, "PATH": ""}, text=True, capture_output=True,
+            timeout=60, check=True,
+        )
+        self.assertEqual(json.loads(result.stdout), {"verified": 10})
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(self.snapshot(), before)
+        result = subprocess.run(
+            [*command, "--source", "."], text=True, capture_output=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--source", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_verify_damage(self) -> None:
+        """A check must report a missing or changed file without repairing it."""
+        release = "0.2.5"
+        revision = PINS[release][0]
+        with self.assertRaises(FileNotFoundError):
+            verify(self.root, release, revision)
+        self.install(release)
+        original = self.tool.read_bytes()
+        for data, reason in ((b"short", "header"), (original + b"# edit", "local changes")):
+            self.tool.write_bytes(data)
+            before = self.snapshot()
+            with self.assertRaisesRegex(ValueError, reason):
+                verify(self.root, release, revision)
+            self.assertEqual(self.snapshot(), before)
+        self.tool.unlink()
+        with self.assertRaises(FileNotFoundError):
+            verify(self.root, release, revision)
+        self.assertFalse(self.tool.exists())
+        self.tool.symlink_to(self.manifest)
+        with self.assertRaisesRegex(ValueError, "unsafe target"):
+            verify(self.root, release, revision)
+        self.assertTrue(self.tool.is_symlink())
 
     def test_archive_omission(self) -> None:
         """Reject an incomplete archive even when Git resolves the pinned commit."""
@@ -122,15 +193,15 @@ class Adoption(unittest.TestCase):
         """Reject self-consistent local edits as well as incomplete inventories."""
         self.install()
         original = self.manifest.read_bytes()
-        for field, value in (
-            ("source", "other"),
-            ("release", "0.2.1"),
-            ("release", "unknown"),
+        for field, value, reason in (
+            ("source", "other", "unknown installed source"),
+            ("release", "0.2.1", "unrecognised installed inventory"),
+            ("release", "unknown", "unknown installed source"),
         ):
             doc = json.loads(original)
             doc[field] = value
             self.manifest.write_text(json.dumps(doc))
-            self.refuse("source|downgrade")
+            self.refuse(reason)
         doc = json.loads(original)
         del doc["files"]["tools/workflow_rules.py"]
         self.manifest.write_text(json.dumps(doc))

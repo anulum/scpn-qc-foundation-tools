@@ -15,6 +15,22 @@ Computing Systems repositories. Adoption writes into a receiving checkout.
 
 [Build and test the standalone installer](INSTALL.md)
 
+## Check an existing installation
+
+Use `--verify-only` to check the consumer's receipt and files without
+Git or a source checkout. Choose the expected version and full commit
+from a trusted record. For example, to check version 0.2.5, run
+
+```sh
+python3 -I adopt.py "$consumer" --verify-only --release 0.2.5 \
+    --revision 533c248e3d9f12653a9aed279df77bb92b30135f
+```
+
+The command checks releases 0.2.0 through 0.2.5. For 0.2.5, it prints
+`{"verified": 10}` on success. A different version, missing file or
+local edit causes the command to fail. It leaves the checkout unchanged.
+Verification covers only the files listed in the pinned inventory.
+
 ## Verify before adoption
 
 Run `python3 tools/preflight.py` in a trusted checkout with Python 3.11

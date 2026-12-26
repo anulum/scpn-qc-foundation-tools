@@ -69,6 +69,7 @@ cli="$bin/scpn-qc-foundation-tools"
 cd "$work"
 "$cli" --help >help
 grep -q -- '--source' help
+grep -q -- '--verify-only' help
 "$bin/python" -IB -W error - "$root" <<'PY'
 import sys
 from importlib.util import find_spec
@@ -89,7 +90,7 @@ rc=0
 "$cli" consumer --release 0.2.0 --revision "$revision" >denied 2>reason || rc=$?
 test "$rc" = 2
 test ! -s denied
-grep -q 'required.*--source' reason
+grep -q -- '--source.*--verify-only.*required' reason
 rc=0
 "$bin/python" -IB -m scpn_qc_foundation_tools consumer --source "$root" \
     --release 0.2.0 --revision "$revision" >denied 2>reason || rc=$?
@@ -97,6 +98,15 @@ test "$rc" = 2
 test ! -s denied
 test "$(find consumer -type f)" = consumer/tools/foundation.toml
 echo "Installed command requires an explicit source and refuses an incorrect pin"
+
+rc=0
+"$cli" consumer --verify-only --release 0.2.5 \
+    --revision 533c248e3d9f12653a9aed279df77bb92b30135f >denied 2>reason || rc=$?
+test "$rc" = 2
+test ! -s denied
+grep -q 'shared-tools.json' reason
+test "$(find consumer -type f)" = consumer/tools/foundation.toml
+echo "Verification refuses a missing receipt without creating one"
 
 if [[ $# == 2 ]]; then
     cd "$root"

@@ -13,8 +13,17 @@ SCPN-QC-FOUNDATION-TOOLS — Validation guide
 ## Local checks
 
 Run from a trusted checkout on Linux x86-64 with Python 3.11 or later
-and Pixi 0.86.0 available on PATH. The local Git history must include
-the commits for 0.2.0 and 0.2.1. A source archive alone lacks these objects.
+and Pixi 0.86.0 available on PATH. Adoption tests need the original Git
+objects for releases 0.2.0 through 0.2.5. A source archive lacks those
+objects. If a separate trusted repository holds them, make its object
+directory available to the test process before starting the checks.
+
+```sh
+export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C "$source" rev-parse --path-format=absolute --git-path objects)"
+```
+
+The installed command can [verify existing files](INSTALL.md#check-installed-files-without-git)
+without these objects.
 
 ```sh
 python3 tools/preflight.py
@@ -28,8 +37,8 @@ earlier build cannot establish success.
 
 ## What the result covers
 
-Run `pixi run --locked test-adoption` for installation, upgrade and
-refusal cases. Run `pixi run --locked test` to exercise the 0.2.0
+Run `pixi run --locked test-adoption` for installation, upgrades,
+offline verification and refusal cases. Run `pixi run --locked test` to exercise the 0.2.0
 snapshot in a temporary project.
 The rehearsal checks the manifest, preserves the consumer preflight,
 runs the shared checks and changes a managed file to confirm rejection.

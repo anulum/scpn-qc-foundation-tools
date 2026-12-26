@@ -5,9 +5,10 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # SCPN Quantum Computing Systems — adopt a release of the shared foundation tools in one repository
-"""Write one release of the shared foundation tools into a repository checkout.
+"""Install a pinned release or check an existing installation without writing.
 
 Usage: python3 -I adopt.py CHECKOUT --release VERSION --revision COMMIT
+       [--source REPOSITORY | --verify-only]
 
 Prepare tools/foundation.toml in the checkout before installation. The consumer
 owns its facts and preflight. Only files from a recognised Git snapshot are
@@ -41,6 +42,18 @@ PINS = {
         "9f516e7967cff47fed0e4dc8f6832a269e72f52b",
         "a9e3d19944f21fb48048eea2abdc20bdcc6f32667e6aeb64b96d6d4bcdd89a48",
     ),
+    "0.2.3": (
+        "cce529b1df5ce5115bf3aecd6e632c5b9f135b40",
+        "41375be3a9aa968781b9e63d8f9ff9a24dc29972d8dc997550d5814801c588cb",
+    ),
+    "0.2.4": (
+        "b451197ee66dc784dd8781be570074ded3619159",
+        "9fb0275df6152863d91eb6e463a0328ac50764527182ca39c79ee03cbd389371",
+    ),
+    "0.2.5": (
+        "533c248e3d9f12653a9aed279df77bb92b30135f",
+        "eaf5ab4fe9a97f2504cc02817eef8ef024ce2be40d238e975b81eb715e26b8de",
+    ),
 }
 ORIGIN = "anulum/scpn-qc-foundation-tools"
 MANIFEST = "tools/shared-tools.json"
@@ -65,22 +78,15 @@ def _digest(files: dict[str, str]) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _templates(source: Path, release: str, revision: str) -> dict[str, bytes]:
-    """Read the pinned Git tree without executing its installer.
+def _check_pin(release: str, revision: str) -> None:
+    """Require an exact version and commit pair before accessing a checkout.
 
     Parameters
     ----------
-    source : Path
-        Local Git repository containing the release.
     release : str
         Version listed in the pin table.
     revision : str
         Full commit identifier paired with the version.
-
-    Returns
-    -------
-    dict[str, bytes]
-        Python files under tools and tests, keyed by relative path.
 
     Raises
     ------
@@ -89,6 +95,23 @@ def _templates(source: Path, release: str, revision: str) -> dict[str, bytes]:
     """
     if release not in PINS or PINS[release][0] != revision:
         raise ValueError("unknown release or incorrect source revision")
+
+
+def _templates(source: Path, revision: str) -> dict[str, bytes]:
+    """Read the pinned Git tree without executing its installer.
+
+    Parameters
+    ----------
+    source : Path
+        Local Git repository containing the release.
+    revision : str
+        Full commit identifier checked against the pin table.
+
+    Returns
+    -------
+    dict[str, bytes]
+        Python files under tools and tests, keyed by relative path.
+    """
     data = subprocess.check_output(
         [
             "git",
@@ -135,8 +158,8 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _installed(root: Path, name: str, release: str) -> set[str]:
-    """Verify the previous inventory and rendered files before any replacement.
+def _installed(root: Path, name: str) -> tuple[str, set[str]]:
+    """Verify the installed inventory and every rendered file.
 
     Parameters
     ----------
@@ -144,18 +167,16 @@ def _installed(root: Path, name: str, release: str) -> set[str]:
         Consumer checkout containing the manifest.
     name : str
         Repository name used in file headers.
-    release : str
-        Requested version to compare with the installed version.
 
     Returns
     -------
-    set[str]
-        Relative paths managed by the installed release.
+    tuple[str, set[str]]
+        Installed release and its managed relative paths.
 
     Raises
     ------
     ValueError
-        The manifest or files differ from the pins, or the request is a downgrade.
+        The manifest or files differ from the pins.
     """
     doc = json.loads((root / MANIFEST).read_bytes(), object_pairs_hook=_unique)
     if not isinstance(doc, dict) or set(doc) != {"source", "release", "files"}:
@@ -163,11 +184,10 @@ def _installed(root: Path, name: str, release: str) -> set[str]:
     current = doc["release"]
     if doc["source"] != ORIGIN or not isinstance(current, str) or current not in PINS:
         raise ValueError("unknown installed source or version")
-    if tuple(PINS).index(current) > tuple(PINS).index(release):
-        raise ValueError("refusing a downgrade")
     files = doc["files"]
     if not isinstance(files, dict) or _digest(files) != PINS[current][1]:
         raise ValueError("unrecognised installed inventory")
+    _guard(root, set(files))
     for key, expected in files.items():
         path = root / key
         lines = path.read_bytes().split(b"\n")
@@ -177,7 +197,7 @@ def _installed(root: Path, name: str, release: str) -> set[str]:
         lines[6] = "# {REPOSITORY_NAME} — ".encode() + lines[6][len(prefix) :]
         if hashlib.sha256(b"\n".join(lines)).hexdigest() != expected:
             raise ValueError("local changes in " + key)
-    return set(files)
+    return current, set(files)
 
 
 def _guard(root: Path, keys: set[str]) -> None:
@@ -188,7 +208,7 @@ def _guard(root: Path, keys: set[str]) -> None:
     root : Path
         Consumer checkout.
     keys : set[str]
-        Relative paths to check before writing.
+        Relative paths to check before reading or writing.
 
     Raises
     ------
@@ -204,6 +224,70 @@ def _guard(root: Path, keys: set[str]) -> None:
             path.exists() and (not path.is_file() or path.stat().st_nlink != 1)
         ):
             raise ValueError("unsafe target " + key)
+
+
+def _consumer_name(root: Path) -> str:
+    """Read the consumer name used to render each managed header.
+
+    Parameters
+    ----------
+    root : Path
+        Consumer checkout with tools/foundation.toml.
+
+    Returns
+    -------
+    str
+        Checked repository name.
+
+    Raises
+    ------
+    ValueError
+        The checkout uses a link or the name is invalid.
+    """
+    if root.is_symlink():
+        raise ValueError("root link")
+    _guard(root, {MANIFEST, FACTS})
+    facts = tomllib.loads((root / FACTS).read_text(encoding="utf-8"))
+    repository = facts.get("repository")
+    name = repository.get("name") if isinstance(repository, dict) else None
+    if not isinstance(name, str) or not re.fullmatch(
+        r"[A-Z][A-Z0-9]*(-[A-Z0-9]+)*", name
+    ):
+        raise ValueError("invalid repository name")
+    return name
+
+
+def verify(root: Path, release: str, revision: str) -> int:
+    """Check a receipt and its rendered files without Git or writes.
+
+    Parameters
+    ----------
+    root : Path
+        Consumer checkout with an existing receipt.
+    release : str
+        Expected installed version.
+    revision : str
+        Full source commit pinned to this version.
+
+    Returns
+    -------
+    int
+        Number of verified files, excluding the receipt.
+
+    Raises
+    ------
+    ValueError
+        The pin, receipt, name or managed files fail verification.
+
+    Notes
+    -----
+    File read errors propagate to the caller.
+    """
+    _check_pin(release, revision)
+    current, files = _installed(root, _consumer_name(root))
+    if current != release:
+        raise ValueError("installed release differs from the requested release")
+    return len(files)
 
 
 def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> list[str]:
@@ -235,21 +319,18 @@ def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> lis
     Git and file errors propagate to the caller. Writes are sequential.
     An interrupted write can leave the checkout partially updated.
     """
-    if root.is_symlink():
-        raise ValueError("root link")
-    templates = _templates(source, release, revision)
+    _check_pin(release, revision)
+    name = _consumer_name(root)
+    templates = _templates(source, revision)
     files = {key: hashlib.sha256(data).hexdigest() for key, data in templates.items()}
     if _digest(files) != PINS[release][1]:
         raise ValueError("source inventory differs from pin")
-    _guard(root, set(files) | {MANIFEST, FACTS, EXTRA})
-    facts = tomllib.loads((root / FACTS).read_text(encoding="utf-8"))
-    repository = facts.get("repository")
-    name = repository.get("name") if isinstance(repository, dict) else None
-    if not isinstance(name, str) or not re.fullmatch(
-        r"[A-Z][A-Z0-9]*(-[A-Z0-9]+)*", name
-    ):
-        raise ValueError("invalid repository name")
-    existing = _installed(root, name, release) if (root / MANIFEST).exists() else set()
+    _guard(root, set(files) | {EXTRA})
+    existing: set[str] = set()
+    if (root / MANIFEST).exists():
+        current, existing = _installed(root, name)
+        if tuple(PINS).index(current) > tuple(PINS).index(release):
+            raise ValueError("refusing a downgrade")
     for key in (set(files) | {EXTRA}) - existing:
         if (root / key).exists():
             raise ValueError("unmanaged destination " + key)
@@ -270,16 +351,23 @@ def main() -> None:
     """Require both the destination release and its full source commit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
-    parser.add_argument(
-        "--source", type=Path, default=SOURCE, required=bool(__package__)
+    mode = parser.add_mutually_exclusive_group(required=bool(__package__))
+    mode.add_argument("--source", type=Path, default=SOURCE)
+    mode.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="check installed files without Git or writes",
     )
     parser.add_argument("--release", required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()
+    root = args.checkout.absolute()
     try:
-        written = adopt(
-            args.checkout.absolute(), args.release, args.revision, args.source
-        )
+        if args.verify_only:
+            count = verify(root, args.release, args.revision)
+            print(json.dumps({"verified": count}))
+            return
+        written = adopt(root, args.release, args.revision, args.source)
     except (
         ValueError,
         OSError,

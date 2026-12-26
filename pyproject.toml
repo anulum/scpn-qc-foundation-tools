@@ -12,7 +12,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scpn-qc-foundation-tools"
-version = "0.0.0.dev4"
+version = "0.0.0.dev5"
 description = "Adopt a pinned release of the Quantum foundation tools from a local Git repository"
 readme = "INSTALL.md"
 requires-python = ">=3.11"

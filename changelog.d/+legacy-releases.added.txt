@@ -1,0 +1,1 @@
+Verify installed files offline and recognise releases 0.2.0 through 0.2.5.
