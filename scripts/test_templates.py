@@ -60,6 +60,14 @@ class Templates(unittest.TestCase):
             data, json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
         )
 
+    def test_foreign_table(self) -> None:
+        """An extra table invalidates an otherwise complete inventory."""
+        self.assertEqual(len(json.loads(canonical_map(self.root))), 10)
+        with self.inventory.open("a") as stream:
+            stream.write("\n[other]\n")
+        with self.assertRaisesRegex(ValueError, "invalid template inventory"):
+            canonical_map(self.root)
+
     def test_local_file_claim(self) -> None:
         """A matching digest cannot transfer ownership of the local preflight."""
         digest = hashlib.sha256((self.root / LOCAL).read_bytes()).hexdigest()

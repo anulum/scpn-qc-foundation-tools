@@ -61,8 +61,10 @@ class Adoption(unittest.TestCase):
 
     def test_all_receipts(self) -> None:
         """Verify actual release files before and after every upgrade."""
-        for patch, expected in enumerate((9, 9, 10, 10, 10, 10)):
-            release = f"0.2.{patch}"
+        for release, expected in (
+            ("0.2.0", 9), ("0.2.1", 9), ("0.2.2", 10), ("0.2.3", 10),
+            ("0.2.4", 10), ("0.2.5", 10), ("0.3.0", 10),
+        ):
             with self.subTest(release=release):
                 self.install(release)
                 before = self.snapshot()
@@ -70,11 +72,58 @@ class Adoption(unittest.TestCase):
                 self.assertEqual(self.snapshot(), before)
         self.refuse("downgrade")
 
+    def test_unshared_destination(self) -> None:
+        """Refuse a managed file with another hard link before changing any bytes."""
+        self.install("0.2.5")
+        alias = self.root / "original-rule.py"
+        alias.hardlink_to(self.tool)
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "unsafe target tools/workflow_rules.py"):
+            self.install("0.3.0")
+        self.assertTrue(alias.samefile(self.tool))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_consumer_owned_files(self) -> None:
+        """Keep local facts and preflight outside the ten-template receipt."""
+        revision = "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76"
+        preflight = Path("tools/preflight.py")
+        (self.root / preflight).write_bytes(
+            (Path(__file__).resolve().parents[1] / preflight).read_bytes().replace(b"SCPN-QC-FOUNDATION-TOOLS", b"EXAMPLE", 1)
+        )
+        local = self.snapshot()
+        planned = adopt(self.root, "0.3.0", revision)
+        receipt = json.loads(self.manifest.read_bytes())
+        self.assertEqual(receipt["release"], "0.3.0")
+        files = receipt["files"]
+        self.assertEqual(len(files), 10)
+        self.assertNotIn(str(preflight), files)
+        self.assertNotIn(FACTS, files)
+        self.assertCountEqual(planned, [*files, MANIFEST])
+        inventory = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(
+            hashlib.sha256(inventory).hexdigest(),
+            "3c6b4738d0a564b859cdf8dac70689515b04b9c1156f60a79f21b4d9c18c9129",
+        )
+        self.assertEqual(verify(self.root, "0.3.0", revision), 10)
+        for path, original in local.items():
+            self.assertEqual(path.read_bytes(), original)
+        before = self.snapshot()
+        self.assertEqual(set(before), set(local) | {self.root / path for path in planned})
+        for path in before:
+            os.utime(path, (1, 1))
+        self.install("0.3.0")
+        self.assertEqual(self.snapshot(), before)
+        for path in before:
+            self.assertEqual(path.stat().st_mtime, 1, path)
+        with self.assertRaisesRegex(ValueError, "downgrade"):
+            self.install("0.2.5")
+        self.assertEqual(self.snapshot(), before)
+
     def test_verify_exact_release(self) -> None:
         """Reject both a different receipt and a mismatched source revision."""
         self.install("0.2.4")
         before = self.snapshot()
-        for other in ("0.2.3", "0.2.5"):
+        for other in ("0.2.3", "0.2.5", "0.3.0"):
             with self.subTest(release=other):
                 with self.assertRaisesRegex(ValueError, "installed release"):
                     verify(self.root, other, PINS[other][0])
@@ -184,9 +233,13 @@ class Adoption(unittest.TestCase):
     def test_wrong_revision(self) -> None:
         """A different commit cannot stand in for the selected version."""
         before = self.snapshot()
-        for version in ("0.2.0", "unknown"):
-            with self.assertRaisesRegex(ValueError, "source revision"):
-                adopt(self.root, version, PINS["0.2.1"][0])
+        for version, other in (
+            ("0.2.0", "0.2.1"), ("unknown", "0.2.1"),
+            ("0.2.5", "0.3.0"), ("0.3.0", "0.2.5"),
+        ):
+            with self.subTest(release=version):
+                with self.assertRaisesRegex(ValueError, "source revision"):
+                    adopt(self.root, version, PINS[other][0])
         self.assertEqual(self.snapshot(), before)
 
     def test_provenance(self) -> None:

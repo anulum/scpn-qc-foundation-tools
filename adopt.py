@@ -54,6 +54,10 @@ PINS = {
         "533c248e3d9f12653a9aed279df77bb92b30135f",
         "eaf5ab4fe9a97f2504cc02817eef8ef024ce2be40d238e975b81eb715e26b8de",
     ),
+    "0.3.0": (
+        "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76",
+        "3c6b4738d0a564b859cdf8dac70689515b04b9c1156f60a79f21b4d9c18c9129",
+    ),
 }
 ORIGIN = "anulum/scpn-qc-foundation-tools"
 MANIFEST = "tools/shared-tools.json"
@@ -97,7 +101,7 @@ def _check_pin(release: str, revision: str) -> None:
         raise ValueError("unknown release or incorrect source revision")
 
 
-def _templates(source: Path, revision: str) -> dict[str, bytes]:
+def _templates(source: Path, revision: str, release: str) -> dict[str, bytes]:
     """Read the pinned Git tree without executing its installer.
 
     Parameters
@@ -106,15 +110,19 @@ def _templates(source: Path, revision: str) -> dict[str, bytes]:
         Local Git repository containing the release.
     revision : str
         Full commit identifier checked against the pin table.
+    release : str
+        Version paired with that revision. The 0.2 series predates the inventory.
 
     Returns
     -------
     dict[str, bytes]
-        Python files under tools and tests, keyed by relative path.
+        Shared Python templates, excluding the local preflight.
     """
+    legacy = release.startswith("0.2.")
     data = subprocess.check_output(
         [
             "git",
+            "--no-replace-objects",
             "-C",
             str(source),
             "archive",
@@ -122,15 +130,23 @@ def _templates(source: Path, revision: str) -> dict[str, bytes]:
             revision,
             "tools",
             "tests",
+            *([] if legacy else ["shared-files.toml"]),
         ],
         timeout=60,
     )
     files: dict[str, bytes] = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
-        for item in archive:
-            if item.isfile() and item.name.endswith(".py"):
-                with cast(BinaryIO, archive.extractfile(item)) as stream:
-                    files[item.name] = stream.read()
+        if legacy:
+            members = [
+                item for item in archive if item.isfile() and item.name.endswith(".py")
+            ]
+        else:
+            with cast(BinaryIO, archive.extractfile("shared-files.toml")) as stream:
+                inventory = tomllib.load(stream)["files"]
+            members = [archive.getmember(name) for name in inventory]
+        for item in members:
+            with cast(BinaryIO, archive.extractfile(item)) as stream:
+                files[item.name] = stream.read()
     return files
 
 
@@ -321,7 +337,7 @@ def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> lis
     """
     _check_pin(release, revision)
     name = _consumer_name(root)
-    templates = _templates(source, revision)
+    templates = _templates(source, revision, release)
     files = {key: hashlib.sha256(data).hexdigest() for key, data in templates.items()}
     if _digest(files) != PINS[release][1]:
         raise ValueError("source inventory differs from pin")

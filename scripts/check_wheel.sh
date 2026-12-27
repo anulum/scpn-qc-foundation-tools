@@ -108,6 +108,15 @@ grep -q 'shared-tools.json' reason
 test "$(find consumer -type f)" = consumer/tools/foundation.toml
 echo "Verification refuses a missing receipt without creating one"
 
+rc=0
+"$cli" consumer --verify-only --release 0.3.0 \
+    --revision 4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76 >denied 2>reason || rc=$?
+test "$rc" = 2
+test ! -s denied
+grep -q 'shared-tools.json' reason
+test "$(find consumer -type f)" = consumer/tools/foundation.toml
+echo "The candidate pin reaches the receipt check without installing files"
+
 if [[ $# == 2 ]]; then
     cd "$root"
     mkdir -- "$2"

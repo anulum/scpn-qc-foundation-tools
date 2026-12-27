@@ -31,6 +31,21 @@ The command checks releases 0.2.0 through 0.2.5. For 0.2.5, it prints
 local edit causes the command to fail. It leaves the checkout unchanged.
 Verification covers only the files listed in the pinned inventory.
 
+## Rehearse the next receipt
+
+For a disposable project, the development installer also recognises the
+0.3.0 candidate. Its ten shared templates come from the following source
+commit. The producer's own preflight stays outside the inventory. Each
+receiver keeps its own `tools/preflight.py` and `tools/foundation.toml`.
+
+```sh
+python3 -I adopt.py "$consumer" --verify-only --release 0.3.0 \
+    --revision 4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76
+```
+
+This checks a candidate already installed for testing. A successful check
+does not establish that a version has been released or approved for adoption.
+
 ## Verify before adoption
 
 Run `python3 tools/preflight.py` in a trusted checkout with Python 3.11

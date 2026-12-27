@@ -14,7 +14,8 @@ SCPN-QC-FOUNDATION-TOOLS — Validation guide
 
 Run from a trusted checkout on Linux x86-64 with Python 3.11 or later
 and Pixi 0.86.0 available on PATH. Adoption tests need the original Git
-objects for releases 0.2.0 through 0.2.5. A source archive lacks those
+objects for releases 0.2.0 through 0.2.5 and the 0.3.0 template source
+`4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76`. A source archive lacks those
 objects. If a separate trusted repository holds them, make its object
 directory available to the test process before starting the checks.
 

@@ -120,11 +120,11 @@
   "B606:8d45a013f16d7522c6ef1eb8da08977214ca51962ff86742432a08142e6b1d07",
 ]
 
-# Git on the trusted PATH reads an exact pinned commit. Arguments use a list without a shell.
+# Git reads the pinned commit without replacements. Fixed archive paths and separate arguments exclude shell expansion.
 "adopt.py" = [
   "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
-  "B607:2b04a6e87f98318c800b19a705d6ce04b94db66c498db2d93ad6535e4ceae7d4",
-  "B603:2b04a6e87f98318c800b19a705d6ce04b94db66c498db2d93ad6535e4ceae7d4",
+  "B607:2d54e05cbb465fb8a0ede9da7aa5c4730c511a76ef8504718ff80b6c4d763f62",
+  "B603:2d54e05cbb465fb8a0ede9da7aa5c4730c511a76ef8504718ff80b6c4d763f62",
 ]
 
 # Assertions check the workflow contract. Bash executes the fixed ID and wheel checks from that contract in temporary directories.

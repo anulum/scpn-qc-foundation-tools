@@ -1,0 +1,1 @@
+Keep the receiver’s own preflight when installing the ten templates for the 0.3.0 rehearsal.

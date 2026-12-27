@@ -49,7 +49,10 @@ The command reads the repository name from `tools/foundation.toml`.
 It compares `tools/shared-tools.json` with the pinned inventory, then
 checks each file with its repository header. It prints the number of
 verified files as JSON. An error returns status 2 and leaves the files
-untouched. The check accepts versions 0.2.0 through 0.2.5.
+untouched. The check accepts versions 0.2.0 through 0.2.5. The development
+wheel also supports the [0.3.0 rehearsal](README.md#rehearse-the-next-receipt).
+The package version identifies the installer. The receipt identifies the
+selected set of templates independently.
 
 ## Supply the pinned source
 
