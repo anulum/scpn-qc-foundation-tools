@@ -35,6 +35,26 @@ under `docs/` are repository references. Review their links separately.
 A missing lockfile or failed task must stop the run. A site left by an
 earlier build cannot establish success.
 
+## Verify the producer inventory
+
+Set `work` to a writable directory outside the checkout. From a trusted
+producer checkout, run these commands before selecting templates for a
+release.
+
+```sh
+set -eu
+test -d "${work:?Choose an output directory}"
+python3 -ISB -W error -m unittest discover -s scripts -p test_templates.py
+python3 -ISB -W error scripts/check_templates.py > "$work/templates.json"
+sha256sum "$work/templates.json"
+```
+
+The check emits the sorted, compact JSON map without a trailing newline.
+Check the exit status before using that file. A changed digest, missing template, extra
+Python file, nested directory or linked input stops the check. Review
+changes to [shared-files.toml](shared-files.toml) with the corresponding
+templates. Leave the receiving project's facts and preflight in place.
+
 ## What the result covers
 
 Run `pixi run --locked test-adoption` for installation, upgrades,

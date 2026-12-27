@@ -61,6 +61,8 @@ licenses = "reuse --no-multiprocessing lint"
 spelling = "typos"
 test = "python -B -W error validation/consumer.py"
 test-adoption = "python -B -W error -m unittest discover -s validation -p test_adoption.py"
+templates = "python -ISB -W error scripts/check_templates.py"
+test-templates = "python -ISB -W error -m unittest discover -s scripts -p test_templates.py"
 test-update = "python -B -W error -m unittest discover -s scripts -p test_foundation_update.py"
 check = { depends-on = [
   "typecheck",
@@ -75,6 +77,8 @@ check = { depends-on = [
   "spelling",
   "test",
   "test-adoption",
+  "templates",
+  "test-templates",
 ] }
 test-preflight = "python -B -W error -m unittest discover -s scripts -p test_preflight.py"
 preflight = { depends-on = ["test-preflight", "check", "docs"] }

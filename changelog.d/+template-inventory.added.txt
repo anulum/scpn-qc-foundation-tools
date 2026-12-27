@@ -1,0 +1,1 @@
+Verify the shared template inventory before selecting a release.

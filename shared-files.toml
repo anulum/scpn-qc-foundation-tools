@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Approved template inventory for this source tree
+
+[files]
+"tests/test_check_shared_tools.py" = "ca9cc5dbb1dd0d0497c1c137fe4baaf95dff721f1e27b8faed8bf15bdce9cf1e"
+"tests/test_foundation_facts.py" = "4a571c51df50120382a862ee0c1c518b2345eef7f540cdf80b0e6c34681c6314"
+"tests/test_foundation_pins.py" = "c78bab5fe793e963d9b11a0def92e829e11a2a91f255f24e5003822ba316e16c"
+"tests/test_release_rules.py" = "70af2f5dc3695996080bd1c50de25fc856c2bdca30d7bc5293eeac8a19d758c0"
+"tools/bootstrap_native_tools.py" = "f511a95f24bc5578b7109b41a62e51801adfb5fc8f3c323594806a4f77f686b4"
+"tools/check_dependency_alignment.py" = "b254ad815fe3dc8da3f352d91887ed2407e59ca5c92ec4623195355df513b826"
+"tools/check_shared_tools.py" = "d7b600e06a4cdd80ee823bdc12c0ef4437aeff26d82010591812494a20337269"
+"tools/foundation_facts.py" = "05ec108b5dce5fac17133d3fc0912bf1ebc91d8adc686b90a9e501d2c172c68b"
+"tools/foundation_pins.py" = "32dd7779471bbdd278ea5c5cdf4d94e188c9fdbdfa1405baf905907dc866d58c"
+"tools/workflow_rules.py" = "407fb012071fa5f000ea384c0e770a915514fca7c559c6e47072fafe985f805e"

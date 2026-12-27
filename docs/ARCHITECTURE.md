@@ -23,6 +23,21 @@ the source, version and template digests in `tools/shared-tools.json`.
 The distribution excludes `tools/preflight.py`. The consumer keeps its
 own entry point.
 
+## Producer inventory
+
+The producer records the SHA-256 digest of each shared Python template
+in [shared-files.toml](../shared-files.toml). The check compares this
+list with the files under `tests/` and `tools/` before exporting the map.
+It omits the local `tools/preflight.py`, even if the producer uses one.
+The verification fails if the inventory claims that path.
+
+Review the map and the templates at the same signed revision. A map
+identifies content. Adopting a release also requires the version and full
+revision from the installer's pin table. The check leaves the receiving
+repositories untouched.
+
+## Consumer checks
+
 The installed `tools/check_shared_tools.py` compares local files with the
 local manifest. Independent verification needs a trusted producer map.
 For an upgrade, the installer also checks the old map against the producer

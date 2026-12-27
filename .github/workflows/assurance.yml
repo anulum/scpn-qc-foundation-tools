@@ -147,6 +147,8 @@ jobs:
         PY
         python -ISB -W error -m unittest discover -s scripts -p test_foundation_update.py
         python -ISB -W error -m unittest discover -s scripts -p test_commit_message.py
+        python -ISB -W error -m unittest discover -s scripts -p test_templates.py
+        python -ISB -W error scripts/check_templates.py > "$RUNNER_TEMP/templates.json"
 
     - name: Check the installed command and require an explicit source
       shell: bash
