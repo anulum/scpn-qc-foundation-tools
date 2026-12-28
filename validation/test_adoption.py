@@ -62,8 +62,13 @@ class Adoption(unittest.TestCase):
     def test_all_receipts(self) -> None:
         """Verify actual release files before and after every upgrade."""
         for release, expected in (
-            ("0.2.0", 9), ("0.2.1", 9), ("0.2.2", 10), ("0.2.3", 10),
-            ("0.2.4", 10), ("0.2.5", 10), ("0.3.0", 10),
+            ("0.2.0", 9),
+            ("0.2.1", 9),
+            ("0.2.2", 10),
+            ("0.2.3", 10),
+            ("0.2.4", 10),
+            ("0.2.5", 10),
+            ("0.3.0", 10),
         ):
             with self.subTest(release=release):
                 self.install(release)
@@ -78,7 +83,9 @@ class Adoption(unittest.TestCase):
         alias = self.root / "original-rule.py"
         alias.hardlink_to(self.tool)
         before = self.snapshot()
-        with self.assertRaisesRegex(ValueError, "unsafe target tools/workflow_rules.py"):
+        with self.assertRaisesRegex(
+            ValueError, "unsafe target tools/workflow_rules.py"
+        ):
             self.install("0.3.0")
         self.assertTrue(alias.samefile(self.tool))
         self.assertEqual(self.snapshot(), before)
@@ -88,7 +95,9 @@ class Adoption(unittest.TestCase):
         revision = "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76"
         preflight = Path("tools/preflight.py")
         (self.root / preflight).write_bytes(
-            (Path(__file__).resolve().parents[1] / preflight).read_bytes().replace(b"SCPN-QC-FOUNDATION-TOOLS", b"EXAMPLE", 1)
+            (Path(__file__).resolve().parents[1] / preflight)
+            .read_bytes()
+            .replace(b"SCPN-QC-FOUNDATION-TOOLS", b"EXAMPLE", 1)
         )
         local = self.snapshot()
         planned = adopt(self.root, "0.3.0", revision)
@@ -108,7 +117,9 @@ class Adoption(unittest.TestCase):
         for path, original in local.items():
             self.assertEqual(path.read_bytes(), original)
         before = self.snapshot()
-        self.assertEqual(set(before), set(local) | {self.root / path for path in planned})
+        self.assertEqual(
+            set(before), set(local) | {self.root / path for path in planned}
+        )
         for path in before:
             os.utime(path, (1, 1))
         self.install("0.3.0")
@@ -135,19 +146,33 @@ class Adoption(unittest.TestCase):
         """Check an existing release even when Git is unavailable."""
         self.install("0.2.5")
         command = [
-            sys.executable, "-IB", "adopt.py", str(self.root), "--verify-only",
-            "--release", "0.2.5", "--revision", PINS["0.2.5"][0],
+            sys.executable,
+            "-IB",
+            "adopt.py",
+            str(self.root),
+            "--verify-only",
+            "--release",
+            "0.2.5",
+            "--revision",
+            PINS["0.2.5"][0],
         ]
         before = self.snapshot()
         result = subprocess.run(
-            command, env={**os.environ, "PATH": ""}, text=True, capture_output=True,
-            timeout=60, check=True,
+            command,
+            env={**os.environ, "PATH": ""},
+            text=True,
+            capture_output=True,
+            timeout=60,
+            check=True,
         )
         self.assertEqual(json.loads(result.stdout), {"verified": 10})
         self.assertEqual(result.stderr, "")
         self.assertEqual(self.snapshot(), before)
         result = subprocess.run(
-            [*command, "--source", "."], text=True, capture_output=True, timeout=60,
+            [*command, "--source", "."],
+            text=True,
+            capture_output=True,
+            timeout=60,
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("--source", result.stderr)
@@ -162,7 +187,10 @@ class Adoption(unittest.TestCase):
             verify(self.root, release, revision)
         self.install(release)
         original = self.tool.read_bytes()
-        for data, reason in ((b"short", "header"), (original + b"# edit", "local changes")):
+        for data, reason in (
+            (b"short", "header"),
+            (original + b"# edit", "local changes"),
+        ):
             self.tool.write_bytes(data)
             before = self.snapshot()
             with self.assertRaisesRegex(ValueError, reason):
@@ -193,7 +221,9 @@ class Adoption(unittest.TestCase):
                 check=True,
             )
             (source / "info").mkdir(exist_ok=True)
-            (source / "info/attributes").write_text("tools/workflow_rules.py export-ignore\n")
+            (source / "info/attributes").write_text(
+                "tools/workflow_rules.py export-ignore\n"
+            )
             before = self.snapshot()
             with self.assertRaisesRegex(ValueError, "source inventory differs"):
                 adopt(self.root, "0.2.0", revision, source)
@@ -203,10 +233,19 @@ class Adoption(unittest.TestCase):
         """The command reports exactly the pinned members and their receipt."""
         result = subprocess.run(
             [
-                sys.executable, "-IB", "adopt.py", str(self.root),
-                "--release", "0.2.0", "--revision", PINS["0.2.0"][0],
+                sys.executable,
+                "-IB",
+                "adopt.py",
+                str(self.root),
+                "--release",
+                "0.2.0",
+                "--revision",
+                PINS["0.2.0"][0],
             ],
-            check=True, capture_output=True, text=True, timeout=60,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         files = json.loads(self.manifest.read_bytes())["files"]
         self.assertEqual(len(files), 9)
@@ -222,8 +261,14 @@ class Adoption(unittest.TestCase):
         with self.subTest(entry="api"), self.assertRaisesRegex(ValueError, "root link"):
             adopt(alias, "0.2.0", revision)
         command = [
-            sys.executable, "-IB", "adopt.py", str(alias),
-            "--release", "0.2.0", "--revision", revision,
+            sys.executable,
+            "-IB",
+            "adopt.py",
+            str(alias),
+            "--release",
+            "0.2.0",
+            "--revision",
+            revision,
         ]
         result = subprocess.run(command, capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 2)
@@ -234,8 +279,10 @@ class Adoption(unittest.TestCase):
         """A different commit cannot stand in for the selected version."""
         before = self.snapshot()
         for version, other in (
-            ("0.2.0", "0.2.1"), ("unknown", "0.2.1"),
-            ("0.2.5", "0.3.0"), ("0.3.0", "0.2.5"),
+            ("0.2.0", "0.2.1"),
+            ("unknown", "0.2.1"),
+            ("0.2.5", "0.3.0"),
+            ("0.3.0", "0.2.5"),
         ):
             with self.subTest(release=version):
                 with self.assertRaisesRegex(ValueError, "source revision"):

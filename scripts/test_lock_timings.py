@@ -22,6 +22,7 @@ class LockTimings(unittest.TestCase):
     """Verify the actual committed inventories with short measurement runs."""
 
     def test_measurement(self) -> None:
+        """Check the source identity, sample count and reported timing units."""
         result = report(warmup=1, repeats=3)
         self.assertEqual(result["commit"], git("rev-parse", "HEAD").strip())
         self.assertEqual(result["tree"], git("rev-parse", "HEAD^{tree}").strip())
@@ -44,12 +45,14 @@ class LockTimings(unittest.TestCase):
             )
 
     def test_nearest_rank(self) -> None:
+        """Use a descending sample to verify nearest-rank percentiles."""
         summary = stats(list(range(100000, 0, -1000)))
         for percentile in (50, 95, 99):
             self.assertEqual(summary[f"p{percentile}_us"], percentile)
         self.assertEqual(summary["mean_us"], 50.5)
 
     def test_invalid_sampling(self) -> None:
+        """Reject missing, nonpositive or insufficient timing samples."""
         for values in ([], [1], [0, 2], [-1, 1]):
             with self.assertRaises(ValueError):
                 stats(values)

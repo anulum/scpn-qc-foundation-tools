@@ -191,8 +191,19 @@ class NativeToolReport:
             "gate": "native_tools",
             "scope": "selected_native_files",
             "operation": "install" if self.installed else "verify",
-            "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
-            "reasons": [{"path": issue.path, "code": issue.code} for issue in self.reasons],
+            "status": {
+                0: "pass",
+                2: "refused",
+                3: "unavailable",
+                4: "invalid",
+            }[self.exit_code],
+            "reasons": [
+                {
+                    "path": issue.path,
+                    "code": issue.code,
+                }
+                for issue in self.reasons
+            ],
         }
 
 
@@ -221,14 +232,22 @@ def _read(root: Path, name: str, size: int) -> bytes | NativeToolIssue:
 
 def _downloads(root: Path, tool: NativeTool) -> tuple[bytes, bytes] | NativeToolIssue:
     """Admit the archive and any separate licence before writing either target."""
-    archive = _read(root, ".tool-cache/native-downloads/" + tool.archive, tool.archive_size)
+    archive = _read(
+        root,
+        ".tool-cache/native-downloads/" + tool.archive,
+        tool.archive_size,
+    )
     if isinstance(archive, NativeToolIssue):
         return archive
     if hashlib.sha256(archive).hexdigest() != tool.archive_sha256:
         return NativeToolIssue(tool.name, "native_archive_not_selected")
     if not tool.licence_download:
         return archive, b""
-    licence = _read(root, ".tool-cache/native-downloads/" + tool.licence_download, tool.licence_size)
+    licence = _read(
+        root,
+        ".tool-cache/native-downloads/" + tool.licence_download,
+        tool.licence_size,
+    )
     if isinstance(licence, NativeToolIssue):
         return licence
     if hashlib.sha256(licence).hexdigest() != tool.licence_sha256:
@@ -320,14 +339,26 @@ def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolRe
         if "\0" in str(root):
             raise ValueError("invalid root")
     except ValueError:
-        return NativeToolReport((NativeToolIssue("invocation", "invalid_root", 4),), install)
+        return NativeToolReport(
+            (NativeToolIssue("invocation", "invalid_root", 4),),
+            install,
+        )
     reasons: list[NativeToolIssue] = []
-    receipt = _read(root, "native-tool-provenance.json", FACTS.size("native-tool-provenance.json"))
+    receipt = _read(
+        root,
+        "native-tool-provenance.json",
+        FACTS.size("native-tool-provenance.json"),
+    )
     if isinstance(receipt, NativeToolIssue):
         return NativeToolReport((receipt,), install)
     if hashlib.sha256(receipt).hexdigest() != PROVENANCE_SHA256:
         return NativeToolReport(
-            (NativeToolIssue("native-tool-provenance.json", "native_receipt_not_selected"),),
+            (
+                NativeToolIssue(
+                    "native-tool-provenance.json",
+                    "native_receipt_not_selected",
+                ),
+            ),
             install,
         )
     for tool in TOOLS:

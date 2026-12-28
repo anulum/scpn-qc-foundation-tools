@@ -1,0 +1,1 @@
+Keep working templates compatible with both producer and project formatting rules without changing earlier installation receipts.
