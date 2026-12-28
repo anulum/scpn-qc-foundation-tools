@@ -60,7 +60,7 @@ class Adoption(unittest.TestCase):
         self.refuse("downgrade")
 
     def test_all_receipts(self) -> None:
-        """Verify actual release files before and after every upgrade."""
+        """Verify the installed files after each supported upgrade."""
         for release, expected in (
             ("0.2.0", 9),
             ("0.2.1", 9),
@@ -68,7 +68,7 @@ class Adoption(unittest.TestCase):
             ("0.2.3", 10),
             ("0.2.4", 10),
             ("0.2.5", 10),
-            ("0.3.0", 10),
+            ("0.3.1", 10),
         ):
             with self.subTest(release=release):
                 self.install(release)
@@ -76,6 +76,15 @@ class Adoption(unittest.TestCase):
                 self.assertEqual(verify(self.root, release, PINS[release][0]), expected)
                 self.assertEqual(self.snapshot(), before)
         self.refuse("downgrade")
+
+    def test_superseded_candidate(self) -> None:
+        """Reject the withdrawn draft even with its original matching revision."""
+        self.install("0.2.5")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "superseded template candidate"):
+            adopt(self.root, "0.3.0", "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76")
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(verify(self.root, "0.2.5", PINS["0.2.5"][0]), 10)
 
     def test_unshared_destination(self) -> None:
         """Refuse a managed file with another hard link before changing any bytes."""
@@ -86,13 +95,13 @@ class Adoption(unittest.TestCase):
         with self.assertRaisesRegex(
             ValueError, "unsafe target tools/workflow_rules.py"
         ):
-            self.install("0.3.0")
+            self.install("0.3.1")
         self.assertTrue(alias.samefile(self.tool))
         self.assertEqual(self.snapshot(), before)
 
     def test_consumer_owned_files(self) -> None:
         """Keep local facts and preflight outside the ten-template receipt."""
-        revision = "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76"
+        revision = "e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4"
         preflight = Path("tools/preflight.py")
         (self.root / preflight).write_bytes(
             (Path(__file__).resolve().parents[1] / preflight)
@@ -100,9 +109,9 @@ class Adoption(unittest.TestCase):
             .replace(b"SCPN-QC-FOUNDATION-TOOLS", b"EXAMPLE", 1)
         )
         local = self.snapshot()
-        planned = adopt(self.root, "0.3.0", revision)
+        planned = adopt(self.root, "0.3.1", revision)
         receipt = json.loads(self.manifest.read_bytes())
-        self.assertEqual(receipt["release"], "0.3.0")
+        self.assertEqual(receipt["release"], "0.3.1")
         files = receipt["files"]
         self.assertEqual(len(files), 10)
         self.assertNotIn(str(preflight), files)
@@ -111,9 +120,9 @@ class Adoption(unittest.TestCase):
         inventory = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(
             hashlib.sha256(inventory).hexdigest(),
-            "3c6b4738d0a564b859cdf8dac70689515b04b9c1156f60a79f21b4d9c18c9129",
+            "c799450c1bc2a67adaad0915349d646e719ccbd74d2f6b3cd84bbdc33de5de06",
         )
-        self.assertEqual(verify(self.root, "0.3.0", revision), 10)
+        self.assertEqual(verify(self.root, "0.3.1", revision), 10)
         for path, original in local.items():
             self.assertEqual(path.read_bytes(), original)
         before = self.snapshot()
@@ -122,7 +131,7 @@ class Adoption(unittest.TestCase):
         )
         for path in before:
             os.utime(path, (1, 1))
-        self.install("0.3.0")
+        self.install("0.3.1")
         self.assertEqual(self.snapshot(), before)
         for path in before:
             self.assertEqual(path.stat().st_mtime, 1, path)
@@ -134,7 +143,7 @@ class Adoption(unittest.TestCase):
         """Reject both a different receipt and a mismatched source revision."""
         self.install("0.2.4")
         before = self.snapshot()
-        for other in ("0.2.3", "0.2.5", "0.3.0"):
+        for other in ("0.2.3", "0.2.5", "0.3.0", "0.3.1"):
             with self.subTest(release=other):
                 with self.assertRaisesRegex(ValueError, "installed release"):
                     verify(self.root, other, PINS[other][0])
@@ -283,6 +292,10 @@ class Adoption(unittest.TestCase):
             ("unknown", "0.2.1"),
             ("0.2.5", "0.3.0"),
             ("0.3.0", "0.2.5"),
+            ("0.3.0", "0.3.1"),
+            ("0.3.1", "0.3.0"),
+            ("0.2.5", "0.3.1"),
+            ("0.3.1", "0.2.5"),
         ):
             with self.subTest(release=version):
                 with self.assertRaisesRegex(ValueError, "source revision"):

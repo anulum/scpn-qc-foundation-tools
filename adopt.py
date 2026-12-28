@@ -58,6 +58,10 @@ PINS = {
         "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76",
         "3c6b4738d0a564b859cdf8dac70689515b04b9c1156f60a79f21b4d9c18c9129",
     ),
+    "0.3.1": (
+        "e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4",
+        "c799450c1bc2a67adaad0915349d646e719ccbd74d2f6b3cd84bbdc33de5de06",
+    ),
 }
 ORIGIN = "anulum/scpn-qc-foundation-tools"
 MANIFEST = "tools/shared-tools.json"
@@ -328,7 +332,8 @@ def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> lis
     Raises
     ------
     ValueError
-        A pin, repository name, destination or installed file fails verification.
+        The candidate was superseded or a pin, repository name, destination
+        or installed file fails verification.
 
     Notes
     -----
@@ -336,6 +341,8 @@ def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> lis
     An interrupted write can leave the checkout partially updated.
     """
     _check_pin(release, revision)
+    if release == "0.3.0":
+        raise ValueError("superseded template candidate 0.3.0")
     name = _consumer_name(root)
     templates = _templates(source, revision, release)
     files = {key: hashlib.sha256(data).hexdigest() for key, data in templates.items()}

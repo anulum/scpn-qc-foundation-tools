@@ -115,7 +115,24 @@ test "$rc" = 2
 test ! -s denied
 grep -q 'shared-tools.json' reason
 test "$(find consumer -type f)" = consumer/tools/foundation.toml
-echo "The candidate pin reaches the receipt check without installing files"
+echo "The superseded receipt can still be checked without installing files"
+
+rc=0
+"$cli" consumer --source "$root" --release 0.3.0 \
+    --revision 4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76 >denied 2>reason || rc=$?
+test "$rc" = 2
+test ! -s denied
+grep -q 'superseded template candidate' reason
+test "$(find consumer -type f)" = consumer/tools/foundation.toml
+
+rc=0
+"$cli" consumer --verify-only --release 0.3.1 \
+    --revision e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4 >denied 2>reason || rc=$?
+test "$rc" = 2
+test ! -s denied
+grep -q 'shared-tools.json' reason
+test "$(find consumer -type f)" = consumer/tools/foundation.toml
+echo "Only the new candidate remains available for rehearsal"
 
 if [[ $# == 2 ]]; then
     cd "$root"

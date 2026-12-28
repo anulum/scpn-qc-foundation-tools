@@ -34,16 +34,19 @@ Verification covers only the files listed in the pinned inventory.
 ## Rehearse the next receipt
 
 For a disposable project, the development installer also recognises the
-0.3.0 candidate. Its ten shared templates come from the following source
+0.3.1 candidate. Its ten shared templates come from the following source
 commit. The producer's own preflight stays outside the inventory. Each
 receiver keeps its own `tools/preflight.py` and `tools/foundation.toml`.
 
 ```sh
-python3 -I adopt.py "$consumer" --verify-only --release 0.3.0 \
-    --revision 4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76
+python3 -I adopt.py "$consumer" --verify-only --release 0.3.1 \
+    --revision e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4
 ```
 
-This checks a candidate already installed for testing. A successful check
+This checks a candidate already installed for testing. Version 0.3.1
+replaces the 0.3.0 draft. Three tools have new file digests after formatting.
+The installer can still verify a 0.3.0 receipt, but refuses to install that
+draft. Use the new revision only with the new receipt. A successful check
 does not establish that a version has been released or approved for adoption.
 
 ## Verify before adoption

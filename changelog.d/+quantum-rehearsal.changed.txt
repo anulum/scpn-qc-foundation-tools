@@ -1,0 +1,1 @@
+Use the 0.3.1 template inventory for rehearsals and keep verification available for the superseded 0.3.0 draft.
