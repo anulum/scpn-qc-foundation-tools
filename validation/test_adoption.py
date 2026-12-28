@@ -42,6 +42,22 @@ class Adoption(unittest.TestCase):
         """Install the requested snapshot from the producer history."""
         adopt(self.root, release, PINS[release][0])
 
+    @staticmethod
+    def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
+        """Capture a bounded tool invocation for the caller's status checks.
+
+        Parameters
+        ----------
+        command : list[str]
+            Resolved executable and its arguments.
+
+        Returns
+        -------
+        subprocess.CompletedProcess[str]
+            Status and both output streams.
+        """
+        return subprocess.run(command, capture_output=True, text=True, timeout=60)
+
     def refuse(self, reason: str) -> None:
         """Check both the failure and absence of writes."""
         before = self.snapshot()
@@ -85,6 +101,59 @@ class Adoption(unittest.TestCase):
             adopt(self.root, "0.3.0", "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76")
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(verify(self.root, "0.2.5", PINS["0.2.5"][0]), 10)
+
+    def test_draft_from_the_previous_installer(self) -> None:
+        """Verify an actual 0.3.0 receipt without writes and upgrade its files."""
+        source = Path(__file__).resolve().parents[1]
+        git = shutil.which("git")
+        if git is None:
+            self.fail("Git is required for the previous installer")
+        installer = "e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4:adopt.py"
+        previous = self.run_command(
+            [git, "--no-replace-objects", "-C", str(source), "show", installer]
+        )
+        previous.check_returncode()
+        data = previous.stdout.encode("utf-8")
+        self.assertEqual(
+            hashlib.sha256(data).hexdigest(),
+            "461e4a9876dc900e35745aaa6ec5ae23e859200a3bff89871062a7593cfc5bef",
+        )
+        revision = "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76"
+        with TemporaryDirectory() as tmp:
+            script = Path(tmp) / "adopt.py"
+            script.write_bytes(data)
+            command = [sys.executable, "-ISB", str(script), str(self.root)]
+            command += [
+                "--source",
+                str(source),
+                "--release",
+                "0.3.0",
+                "--revision",
+                revision,
+            ]
+            self.run_command(command).check_returncode()
+        self.assertEqual(
+            hashlib.sha256(self.manifest.read_bytes()).hexdigest(),
+            "0af31735b2827fc275a2fc9f393a8d9bc18f5dc58e3d41308845ef3bfaf76db3",
+        )
+        before = self.snapshot()
+        written = {path: path.stat().st_mtime_ns for path in before}
+        self.assertEqual(verify(self.root, "0.3.0", revision), 10)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual({path: path.stat().st_mtime_ns for path in before}, written)
+        self.install("0.3.1")
+        self.assertEqual(verify(self.root, "0.3.1", PINS["0.3.1"][0]), 10)
+        after = self.snapshot()
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual(
+            {path for path in before if before[path] != after[path]},
+            {
+                self.manifest,
+                self.root / "tools/bootstrap_native_tools.py",
+                self.root / "tools/check_dependency_alignment.py",
+                self.tool,
+            },
+        )
 
     def test_unshared_destination(self) -> None:
         """Refuse a managed file with another hard link before changing any bytes."""
@@ -279,7 +348,7 @@ class Adoption(unittest.TestCase):
             "--revision",
             revision,
         ]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        result = self.run_command(command)
         self.assertEqual(result.returncode, 2)
         self.assertIn("root link", result.stderr)
         self.assertEqual(self.snapshot(), before)
