@@ -156,11 +156,12 @@
   "B603:adcd6166436d8cb58d03eb6ff5a3deb462bb3ed523422c1c002e7218b90210d0",
 ]
 
-# The archive test resolves Git on the locked toolchain PATH and fetches a fixed
-# local revision into a temporary bare repository. CLI tests use this interpreter
-# in isolated mode. Two checks run the verifier without Git and reject a
-# conflicting source argument. All six calls pass argument lists without a
-# shell, with a 60-second limit and disposable destinations.
+# The archive and draft tests resolve Git on the locked toolchain PATH.
+# The draft test reads an exact revision without replacement objects and
+# checks the installer digest before running it with the isolated interpreter.
+# The same command helper checks a linked checkout. Other calls fetch a fixed
+# local revision or exercise the CLI, including verification without Git.
+# All six call sites use argument lists, a 60-second limit and disposable paths.
 "validation/test_adoption.py" = [
   "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
   "B603:ac9ad36417cfc6ea85d1a3f6ba8458f44fd552acbdf96808e074f6252e30f077",
@@ -168,5 +169,5 @@
   "B603:fd3b5b260e3c4c71657220c898d05599e4f58b1c8af05a9847c42f54fcb916af",
   "B603:d6c15d9938e83b58aebdaabdff3d49c0d8d9b7ba5060771cc34add062baf37ec",
   "B603:6cacd60127c4c8c5f82af61d0f23941231f802499f9a8823f73e590e4b64e2cf",
-  "B603:f25b89e2c12e1f84ea3a6e5c2f27fafa434e022d48070ea2f06c11dee2ed7583",
+  "B603:edede033f698756b594a9714e4b4a9e4053ddc85e45ebba5f4618327ebd0dceb",
 ]
