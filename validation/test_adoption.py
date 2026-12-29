@@ -38,7 +38,7 @@ class Adoption(unittest.TestCase):
         """Compare all bytes, including consumer-owned paths."""
         return {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
 
-    def install(self, release: str = "0.2.0") -> None:
+    def install(self, release: str = "0.3.1") -> None:
         """Install the requested snapshot from the producer history."""
         adopt(self.root, release, PINS[release][0])
 
@@ -65,42 +65,46 @@ class Adoption(unittest.TestCase):
             self.install()
         self.assertEqual(self.snapshot(), before)
 
-    def test_upgrade_repeat_and_downgrade(self) -> None:
-        """A newer release must remain intact on rollback attempts."""
+    def test_earlier_releases(self) -> None:
+        """Keep the verified 0.3.1 receipt for every earlier issued pin."""
         self.install()
-        self.install("0.2.1")
-        self.assertIn(b"def check_release_workflow(", self.tool.read_bytes())
         before = self.snapshot()
-        self.install("0.2.1")
-        self.assertEqual(self.snapshot(), before)
-        self.refuse("downgrade")
-
-    def test_all_receipts(self) -> None:
-        """Verify the installed files after each supported upgrade."""
-        for release, expected in (
-            ("0.2.0", 9),
-            ("0.2.1", 9),
-            ("0.2.2", 10),
-            ("0.2.3", 10),
-            ("0.2.4", 10),
-            ("0.2.5", 10),
-            ("0.3.1", 10),
-        ):
+        for release in ("0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.2.4", "0.2.5"):
             with self.subTest(release=release):
-                self.install(release)
-                before = self.snapshot()
-                self.assertEqual(verify(self.root, release, PINS[release][0]), expected)
+                with self.assertRaisesRegex(ValueError, "^refusing a downgrade$"):
+                    self.install(release)
                 self.assertEqual(self.snapshot(), before)
-        self.refuse("downgrade")
+        self.assertEqual(verify(self.root, "0.3.1", PINS["0.3.1"][0]), 10)
+
+    def test_missing_install_source(self) -> None:
+        """Require a real source when a fresh installation is permitted."""
+        command = [
+            sys.executable,
+            "-IB",
+            "adopt.py",
+            str(self.root),
+            "--source",
+            str(self.root / "missing"),
+            "--release",
+            "0.2.5",
+            "--revision",
+            PINS["0.2.5"][0],
+        ]
+        before = self.snapshot()
+        result = self.run_command(command)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("archive", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.snapshot(), before)
 
     def test_superseded_candidate(self) -> None:
         """Reject the withdrawn draft even with its original matching revision."""
-        self.install("0.2.5")
+        self.install()
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "superseded template candidate"):
             adopt(self.root, "0.3.0", "4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76")
         self.assertEqual(self.snapshot(), before)
-        self.assertEqual(verify(self.root, "0.2.5", PINS["0.2.5"][0]), 10)
+        self.assertEqual(verify(self.root, "0.3.1", PINS["0.3.1"][0]), 10)
 
     def test_draft_from_the_previous_installer(self) -> None:
         """Verify an actual 0.3.0 receipt without writes and upgrade its files."""
@@ -157,7 +161,7 @@ class Adoption(unittest.TestCase):
 
     def test_unshared_destination(self) -> None:
         """Refuse a managed file with another hard link before changing any bytes."""
-        self.install("0.2.5")
+        self.install()
         alias = self.root / "original-rule.py"
         alias.hardlink_to(self.tool)
         before = self.snapshot()
@@ -210,19 +214,19 @@ class Adoption(unittest.TestCase):
 
     def test_verify_exact_release(self) -> None:
         """Reject both a different receipt and a mismatched source revision."""
-        self.install("0.2.4")
+        self.install()
         before = self.snapshot()
-        for other in ("0.2.3", "0.2.5", "0.3.0", "0.3.1"):
+        for other in ("0.2.3", "0.2.4", "0.2.5", "0.3.0"):
             with self.subTest(release=other):
                 with self.assertRaisesRegex(ValueError, "installed release"):
                     verify(self.root, other, PINS[other][0])
                 with self.assertRaisesRegex(ValueError, "source revision"):
-                    verify(self.root, "0.2.4", PINS[other][0])
+                    verify(self.root, "0.3.1", PINS[other][0])
         self.assertEqual(self.snapshot(), before)
 
     def test_offline_command(self) -> None:
         """Check an existing release even when Git is unavailable."""
-        self.install("0.2.5")
+        self.install()
         command = [
             sys.executable,
             "-IB",
@@ -230,9 +234,9 @@ class Adoption(unittest.TestCase):
             str(self.root),
             "--verify-only",
             "--release",
-            "0.2.5",
+            "0.3.1",
             "--revision",
-            PINS["0.2.5"][0],
+            PINS["0.3.1"][0],
         ]
         before = self.snapshot()
         result = subprocess.run(
@@ -259,7 +263,7 @@ class Adoption(unittest.TestCase):
 
     def test_verify_damage(self) -> None:
         """A check must report a missing or changed file without repairing it."""
-        release = "0.2.5"
+        release = "0.3.1"
         revision = PINS[release][0]
         with self.assertRaises(FileNotFoundError):
             verify(self.root, release, revision)
@@ -344,9 +348,9 @@ class Adoption(unittest.TestCase):
                 "adopt.py",
                 str(self.root),
                 "--release",
-                "0.2.0",
+                "0.3.1",
                 "--revision",
-                PINS["0.2.0"][0],
+                PINS["0.3.1"][0],
             ],
             check=True,
             capture_output=True,
@@ -354,7 +358,7 @@ class Adoption(unittest.TestCase):
             timeout=60,
         )
         files = json.loads(self.manifest.read_bytes())["files"]
-        self.assertEqual(len(files), 9)
+        self.assertEqual(len(files), 10)
         self.assertCountEqual(result.stdout.splitlines(), [*files, MANIFEST])
         self.assertTrue(all((self.root / key).is_file() for key in files))
 
