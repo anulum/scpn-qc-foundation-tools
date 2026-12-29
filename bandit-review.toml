@@ -97,13 +97,16 @@
   "B101:5ac5ac47088015f4e74f7143641ab590366f569427e1d63a9de8f72fb571abfe",
 ]
 
-# The current interpreter runs the installer and checks in a disposable consumer without a shell.
+# The current interpreter installs the pinned 0.3.1 snapshot in a disposable
+# consumer. It runs the local checker and two named test modules, then confirms
+# the checker rejects a local edit. Each call uses an argument list, the consumer
+# working directory and a 60-second timeout.
 "validation/consumer.py" = [
   "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
-  "B603:3febe60fb6f064e4eb2cc35d07930a79a992d212f29a7967a6c81f813f038bd1",
-  "B603:880562ef31a587f9b15d6092a8babaec60da5056fb5f7b92f6737901b90b19f3",
-  "B603:28835dc24cc4b633a6af77b9c4c60d29d3085ec0996ec9491c0d7235d58beb2b",
-  "B603:cdef12a495f6b6942e187169ad07ee8e5003d5c6a6ccfafcd4948ace924c5c1d",
+  "B603:019073a52710cef0d85d2347853adbcbbbb0b5f2d675fce278d3eeb83405b711",
+  "B603:4ea105664eb6eb20cbab839e5f8487dfc1882409c80014192664670b4a8c0ac9",
+  "B603:eb9e0f9ba6f3eebbb9713c5899fa66e94aa5bff116359f2f2104954db96020f3",
+  "B603:6ff2d4d31f211b55b0d37a3d310a23ab9b110e3fc38e1ec13fdeca2fd427ecac",
 ]
 
 # The tests run the current interpreter with isolated imports and fixed file arguments.
@@ -159,15 +162,71 @@
 # The archive and draft tests resolve Git on the locked toolchain PATH.
 # The draft test reads an exact revision without replacement objects and
 # checks the installer digest before running it with the isolated interpreter.
-# The same command helper checks a linked checkout. Other calls fetch a fixed
+# The helper checks a missing source and a linked checkout, and runs the shared checker
+# on the temporary consumer to distinguish unrelated edits. Other calls fetch a fixed
 # local revision or exercise the CLI, including verification without Git.
 # All six call sites use argument lists, a 60-second limit and disposable paths.
 "validation/test_adoption.py" = [
   "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:edede033f698756b594a9714e4b4a9e4053ddc85e45ebba5f4618327ebd0dceb",
   "B603:ac9ad36417cfc6ea85d1a3f6ba8458f44fd552acbdf96808e074f6252e30f077",
   "B603:d5e1f46a3ddbfd0c1b91d9592f134ee17702681799f0a7db1b295a34d4a45f85",
   "B603:fd3b5b260e3c4c71657220c898d05599e4f58b1c8af05a9847c42f54fcb916af",
   "B603:d6c15d9938e83b58aebdaabdff3d49c0d8d9b7ba5060771cc34add062baf37ec",
-  "B603:6cacd60127c4c8c5f82af61d0f23941231f802499f9a8823f73e590e4b64e2cf",
-  "B603:edede033f698756b594a9714e4b4a9e4053ddc85e45ebba5f4618327ebd0dceb",
+  "B603:868ea7fc0da3b14c71ad73bfcbe5534c4cb3a2f8ab0a69e75b33c42916e95966",
+]
+
+# The protocol uses assertions to compare receipts, file bytes, modes and
+# write times across installation, interrupted writes, refusal and recovery.
+# Repeated expectations have separate entries for each call site.
+# The locked environment supplies Git. The test reads a pinned installer
+# and six template blobs from the local history with object replacement off.
+# It checks the installer digest before running the old draft in a temporary
+# receiver with the isolated current interpreter. All three calls use fixed
+# argument lists from the checkout root and time out after 60 seconds.
+"validation/adoption_protocol.py" = [
+  "B404:7d8752c4c7ea34c2c6d04a15aa31a1f25f62848f8c3c82528fd62439c01a225b",
+  "B603:48e7cf03f09e45057be4833d1bda0a2992d077ddc1c483253bed90d0ce100354",
+  "B603:1902e775c61a1a76f7e07863c51097c9618207408ebf00681827f52d8aff08c6",
+  "B607:0b217b15d3a2e983adc6fb57f3e8482ab14aecfcd8d9a6da7e595aa0a6ba9980",
+  "B603:0b217b15d3a2e983adc6fb57f3e8482ab14aecfcd8d9a6da7e595aa0a6ba9980",
+  "B101:3c8722ba5bcb366ce702f50224378472e17bc9bd7438485c2cbbf766d0789282",
+  "B101:7e13018d88374d95fc4b3f8fa729b0c50dd91998be5bfbc2995d52516e967ca0",
+  "B101:d0c6864d495f0a2e23c8b7df090b5ddcca9f71eaf605bfe17bf819b9f9af9c91",
+  "B101:61090e9d102f88f5809c14aba34efab4ffedb054c110823b64d9f8b828141b89",
+  "B101:44ef0c43898a0283fb9615ccbb8c9f7a623f93359679c9566e8f730994f76899",
+  "B101:7fdc91950b3ae510c25a30e47ad876526988df2fe1b2f5a0a002fe0fa07f1d2b",
+  "B101:dc84d7679cfdb187fc19c020f08dc4543d56e91e4ca37cc0d4e174fa087c662b",
+  "B101:eefd8209cf9f4d5751cdeae3b021c454bd51840efcb031bff697edae2c355f3b",
+  "B101:b3a8f14030bd8566652c1ded53aa881f546c9ab411c04968f56f61bbe15e9f2a",
+  "B101:9ebd1d1d17694c6a6e5e28bdbd508db67e74a41c53920482cfa876f485c585dd",
+  "B101:9068d9de2c0b38ffa38a5d8eac6f389bbf2cd7e1cc1f84b7a1cb8618b710b9b3",
+  "B101:6646a36ab3245ad417b98823150dc5c79f1ef441cbbe268ff772acf3927a9184",
+  "B101:ad5dcd55a7916aa3f748e3c52a55a331bd02a4bcb1d694e1996f0a950631000d",
+  "B101:671852600af143ad97e5175fbae798bed30a89c3480ff8543a10711d81f2c9c9",
+  "B101:ec5b9169091e0302c1d860193b51263d8131540e129d1c4fd55a02cf9de631a4",
+  "B101:8c03b41b045509e4234dd177ecd2c555d64c59d27547b72ac6b70f26e1332658",
+  "B101:ad25bfd49e2d276cb60da82ce609b3fad54d79a4be95bf567b58a322901731de",
+  "B101:d3b4f838e938888faa8269e61f6c34d448a7bcc65b99dc0d275e672e7227cebd",
+  "B101:dc84d7679cfdb187fc19c020f08dc4543d56e91e4ca37cc0d4e174fa087c662b",
+  "B101:5f11e74f2f5a2597eb4365e46dccb79c8027362b166e15216538f711e3cc2b7d",
+  "B101:d82ba5a51a04ea28c5b5a935a0bc820d04af523bfe4c266237b1ebbfd39a3037",
+  "B101:c11d257209572fdd4514de46b4349f3c5f4c76fee13a8c1c7f6825f5f5535105",
+  "B101:178cabdd27288b5218d9df4d99b79a13d45cf337b070ee550f44295f23dd9bf6",
+  "B101:e830b925ab4b8fde1e015a7d97653fded1a9925bb3e963d5a97873c83814bfa5",
+  "B101:52c556f51b41e23a2150ced0e54342028991702504b972475e4329008c01ea50",
+  "B101:9068d9de2c0b38ffa38a5d8eac6f389bbf2cd7e1cc1f84b7a1cb8618b710b9b3",
+  "B101:ddf985d1210f12a9253a5861ddc64a167cfce59cd07a218f04817aabfa3df62d",
+  "B101:5a28283697c722e21fa3ed2a134642c64c14ff538714c40b63f7863aa340116e",
+  "B101:ae8315020d2d913aabbc0bf40d6f6095466f7af9a2051815fc05ea9ee37a955b",
+  "B101:dabb4d288ff30e38fcea338d53fad5ec526265283ae067d0cd68ece43ce26052",
+  "B101:51617349bfacbdf92230d38ae427e1f21efeb9a0226364f400d03439823f8a14",
+  "B101:02a847ed89ee1eaad0798cf6ece99c0c540198aa4129ead41cd1c3674e0d6956",
+  "B101:b57968ca21358a83ca3eecf563dccb117224ba21e5c3cb1570217208bf97fc88",
+  "B101:af7a2227c9784657f9ad9f85e8f8d729f1060a3d818fe74444757786b72e83b7",
+  "B101:6b2fff0bac63b1fe2605f722c6de27e7921653683984e341a8f263cb72662b51",
+  "B101:987d3f7ef8e67b278212cc67f274d9af9894c6b80bb9ba98cb8862c3f5e3efce",
+  "B101:d6e8490d715d18cc37b8bc55a139c1f0e0528c25273be3e67939549e8bb3f415",
+  "B101:901fa435b5ba55f7f8b165ce8c5c9f340d56b716c8cd6914e963525ec1d7a34c",
+  "B101:6b2fff0bac63b1fe2605f722c6de27e7921653683984e341a8f263cb72662b51",
 ]
