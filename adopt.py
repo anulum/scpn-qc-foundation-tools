@@ -344,16 +344,16 @@ def adopt(root: Path, release: str, revision: str, source: Path = SOURCE) -> lis
     if release == "0.3.0":
         raise ValueError("superseded template candidate 0.3.0")
     name = _consumer_name(root)
-    templates = _templates(source, revision, release)
-    files = {key: hashlib.sha256(data).hexdigest() for key, data in templates.items()}
-    if _digest(files) != PINS[release][1]:
-        raise ValueError("source inventory differs from pin")
-    _guard(root, set(files) | {EXTRA})
     existing: set[str] = set()
     if (root / MANIFEST).exists():
         current, existing = _installed(root, name)
         if tuple(PINS).index(current) > tuple(PINS).index(release):
             raise ValueError("refusing a downgrade")
+    templates = _templates(source, revision, release)
+    files = {key: hashlib.sha256(data).hexdigest() for key, data in templates.items()}
+    if _digest(files) != PINS[release][1]:
+        raise ValueError("source inventory differs from pin")
+    _guard(root, set(files) | {EXTRA})
     for key in (set(files) | {EXTRA}) - existing:
         if (root / key).exists():
             raise ValueError("unmanaged destination " + key)

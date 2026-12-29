@@ -283,6 +283,30 @@ class Adoption(unittest.TestCase):
             verify(self.root, release, revision)
         self.assertTrue(self.tool.is_symlink())
 
+    def test_downgrade_before_source(self) -> None:
+        """Check the installed receipt even when the requested source is absent."""
+        self.install("0.3.1")
+        missing = self.root / "absent-source"
+        original = self.manifest.read_bytes()
+        unknown = json.loads(original)
+        unknown["release"] = "other"
+        for receipt, reason in (
+            (original, "^refusing a downgrade$"),
+            (json.dumps(unknown).encode(), "^unknown installed source or version$"),
+            (b"{}", "^invalid release manifest$"),
+        ):
+            with self.subTest(reason=reason):
+                self.manifest.write_bytes(receipt)
+                before = self.snapshot()
+                times = {path: path.stat().st_mtime_ns for path in before}
+                with self.assertRaisesRegex(ValueError, reason):
+                    adopt(self.root, "0.2.5", PINS["0.2.5"][0], missing)
+                self.assertEqual(self.snapshot(), before)
+                self.assertFalse(missing.exists())
+                self.assertEqual(
+                    {path: path.stat().st_mtime_ns for path in before}, times
+                )
+
     def test_archive_omission(self) -> None:
         """Reject an incomplete archive even when Git resolves the pinned commit."""
         with TemporaryDirectory() as tmp:
