@@ -121,6 +121,11 @@ def _templates(source: Path, revision: str, release: str) -> dict[str, bytes]:
     -------
     dict[str, bytes]
         Shared Python templates, excluding the local preflight.
+
+    Raises
+    ------
+    ValueError
+        The archive lacks a file listed in the template inventory.
     """
     legacy = release.startswith("0.2.")
     data = subprocess.check_output(
