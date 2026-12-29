@@ -92,7 +92,7 @@ def exercise(root: Path) -> None:
     with (tools / "foundation_facts.py").open("a") as stream:
         stream.write("\n# Local change\n")
     result = subprocess.run(
-        verify, cwd=root, capture_output=True, text=True, timeout=60
+        verify, cwd=root, check=False, capture_output=True, text=True, timeout=60
     )
     check_refusal(result)
     print("Modified release refused")

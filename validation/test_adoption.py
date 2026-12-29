@@ -58,7 +58,9 @@ class Adoption(unittest.TestCase):
         subprocess.CompletedProcess[str]
             Status and both output streams.
         """
-        return subprocess.run(command, capture_output=True, text=True, timeout=60)
+        return subprocess.run(
+            command, check=False, capture_output=True, text=True, timeout=60
+        )
 
     def refuse(self, reason: str) -> None:
         """Check both the failure and absence of writes."""
@@ -254,6 +256,7 @@ class Adoption(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
         result = subprocess.run(
             [*command, "--source", "."],
+            check=False,
             text=True,
             capture_output=True,
             timeout=60,
@@ -400,9 +403,11 @@ class Adoption(unittest.TestCase):
             ("0.2.5", "0.3.1"),
             ("0.3.1", "0.2.5"),
         ):
-            with self.subTest(release=version):
-                with self.assertRaisesRegex(ValueError, "source revision"):
-                    adopt(self.root, version, PINS[other][0])
+            with (
+                self.subTest(release=version),
+                self.assertRaisesRegex(ValueError, "source revision"),
+            ):
+                adopt(self.root, version, PINS[other][0])
         self.assertEqual(self.snapshot(), before)
 
     def test_provenance(self) -> None:
