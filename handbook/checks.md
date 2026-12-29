@@ -10,7 +10,7 @@ SCPN-QC-FOUNDATION-TOOLS — Local checks
 
 # Local checks
 
-From the checkout root on Linux x86-64 with Pixi 0.86.0 run
+From the checkout root on Linux x86-64 with Pixi 0.87.0 run
 
 ```sh
 pixi run --locked check

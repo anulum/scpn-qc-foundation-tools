@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -35,8 +35,8 @@ jobs:
         set -euo pipefail
         archive="$RUNNER_TEMP/pixi.tar.gz"
         curl --proto '=https' -fsSL --retry 2 -o "$archive" \
-          https://github.com/prefix-dev/pixi/releases/download/v0.86.0/pixi-x86_64-unknown-linux-musl.tar.gz
-        printf '%s  %s\n' 2cc953162d7e5d2023d2063743c7c7a1a1f3230d603e25203943246309803479 "$archive" | sha256sum --check --strict -
+          https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-x86_64-unknown-linux-musl.tar.gz
+        printf '%s  %s\n' 8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7 "$archive" | sha256sum --check --strict -
         tar xzf "$archive" -C "$RUNNER_TEMP" pixi
         "$RUNNER_TEMP/pixi" run --locked bandit-check
         "$RUNNER_TEMP/pixi" run --locked typecheck
@@ -89,8 +89,8 @@ jobs:
         audit=$(mktemp -d "$RUNNER_TEMP/osv.XXXXXXXX")
         scanner="$audit/osv-scanner"
         curl --proto '=https' -fsSL --retry 2 -o "$scanner" \
-          https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
-        printf '%s  %s\n' fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 "$scanner" | sha256sum --check --strict -
+          https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+        printf '%s  %s\n' 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f "$scanner" | sha256sum --check --strict -
         chmod 700 "$scanner"
         inventory=("$RUNNER_TEMP/pixi" run --locked python -ISB scripts/osv_inventory.py)
         "${inventory[@]}" > "$audit/requirements.txt"
@@ -135,7 +135,7 @@ jobs:
         - {runner: ubuntu-24.04, python: "3.16"}
         - {runner: ubuntu-24.04-arm, python: "3.15"}
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -171,7 +171,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -219,7 +219,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -230,7 +230,7 @@ jobs:
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
       with:
         format: spdx-json
-        syft-version: v1.20.0
+        syft-version: v1.58.0
         artifact-name: inventory.spdx.json
         upload-artifact: true
         upload-artifact-retention: 7
@@ -254,18 +254,18 @@ jobs:
         fetch https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz actionlint.tar.gz \
           8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         tar xzf actionlint.tar.gz actionlint
-        fetch https://github.com/astral-sh/ruff/releases/download/0.15.10/ruff-x86_64-unknown-linux-gnu.tar.gz ruff.tar.gz \
-          e3e9e5c791542f00d95edc74a506e1ac24efc0af9574de01ab338187bf1ff9f6
+        fetch https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-x86_64-unknown-linux-gnu.tar.gz ruff.tar.gz \
+          eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5
         tar xzf ruff.tar.gz --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
         base=https://files.pythonhosted.org/packages
         directory=f5/be/f935130312330614811dae2ea9df3f395f6d63889eb6c2e68c14507152ee
         fetch "$base/$directory/vulture-2.16-py3-none-any.whl" vulture.whl \
           6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee
-        directory=0b/79/02f1fcff3b474a5f46d3502f51c894bf4f1d99e401061474b0bf4cb723f0
+        directory=3f/42/7f8434f18c4a915ef59b444d074ad8a57cbec65d45df284f21654f94789d
         tags=cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315
-        fetch "$base/$directory/semgrep-1.189.0-$tags-none-manylinux_2_34_x86_64.whl" semgrep.whl \
-          9e811f0c93b0ca03a3c7400aa9ba9626ff665ca077172070a0d0f97c45f88739
-        engine=semgrep-1.189.0.data/purelib/semgrep/bin
+        fetch "$base/$directory/semgrep-1.190.0-$tags-none-manylinux_2_34_x86_64.whl" semgrep.whl \
+          6a93bd55b979c9bbb9297bc30d6df287e38ddb77fc4102ea03247075d751cadb
+        engine=semgrep-1.190.0.data/purelib/semgrep/bin
         unzip -p semgrep.whl "$engine/semgrep-core" > osemgrep
         unzip -jq semgrep.whl "$engine/libs/*" -d libs
         chmod 755 osemgrep
@@ -297,18 +297,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
         fetch-depth: 0
-    - uses: github/codeql-action/init@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+    - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
       with:
         languages: actions, python
         build-mode: none
-    - uses: github/codeql-action/analyze@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee
+    - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
       with:
         upload: never
         upload-database: false
@@ -325,7 +325,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-    - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+    - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: audit
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -333,7 +333,7 @@ jobs:
         persist-credentials: false
         fetch-depth: 0
     - name: Analyse with the source-matched immutable image
-      uses: docker://ghcr.io/ossf/scorecard-action@sha256:1e1481c65fc2407d3fd6ab18a23c741eb4d1c0d9359ebafc4b3ab13aa61d8627
+      uses: docker://ghcr.io/ossf/scorecard-action@sha256:7f092e5a4a363af001cca6cdb04f111e212173ba602336104394e7febc2c6e48
       env:
         INPUT_RESULTS_FILE: scorecard-results.json
         INPUT_RESULTS_FORMAT: json

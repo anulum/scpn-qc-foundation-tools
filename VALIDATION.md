@@ -13,7 +13,7 @@ SCPN-QC-FOUNDATION-TOOLS — Validation guide
 ## Local checks
 
 Use a trusted, full clone of the default branch on Linux x86-64 with
-Python 3.11 or later, Git and Pixi 0.86.0 on PATH. Run the following
+Python 3.11 or later, Git and Pixi 0.87.0 on PATH. Run the following
 commands from the repository root. A shallow clone or a source archive
 can lack the commits required for these checks.
 

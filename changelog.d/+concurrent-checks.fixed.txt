@@ -1,0 +1,1 @@
+Licence checks now ignore the local mypy cache even while the type checker is creating it.

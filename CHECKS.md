@@ -13,8 +13,8 @@ SCPN-QC-FOUNDATION-TOOLS — Check instructions
 Use trusted binaries on PATH for Gitleaks 8.30.1, typos 1.53.0 and
 actionlint 1.7.12. Run `pre-commit install` with pre-commit 4.7.0 to
 check staged changes for secrets, spelling and workflow errors.
-Install yamllint 1.38.0, PyMarkdown 0.9.42 and Taplo 0.10.0 on PATH.
-Install Vale 3.30.0 on PATH. The local style checks Markdown prose for
+Install yamllint 1.38.0, PyMarkdown 0.9.43 and Taplo 0.10.0 on PATH.
+Install Vale 3.33.2 on PATH. The local style checks Markdown prose for
 wordy phrases and unsupported claims. Replace each flagged phrase with
 the action to take or a result the reader can verify.
 
@@ -27,7 +27,7 @@ check all workflows. Fix the reported file and line, then run
 For history run `gitleaks git --redact --no-banner .`.
 
 The assurance workflow verifies the downloaded scanner archives.
-Reproduce its local Semgrep 1.189.0 checks with the extracted engine.
+Reproduce its local Semgrep 1.190.0 checks with the extracted engine.
 
 ```sh
 osemgrep scan --experimental --metrics off --config .semgrep.yml --error --strict .github/workflows adopt.py tests/*.py tools validation scripts
@@ -61,7 +61,7 @@ python scripts/review_dependencies.py "$(git merge-base "$base" HEAD)" HEAD
 pixi lock --check --offline
 ```
 
-The final command checks the working tree with Pixi 0.86.0. No project
+The final command checks the working tree with Pixi 0.87.0. No project
 packages are installed by this review. These checks verify consistency
 and highlight changes. They cannot establish the integrity of a new
 archive or detect every vulnerable package. Review new digests against
@@ -130,7 +130,7 @@ Run the format tests with `pixi run --locked test-commit-message`.
 
 ## Local preflight
 
-With Python 3.11 or later and Pixi 0.86.0 on a trusted PATH, run
+With Python 3.11 or later and Pixi 0.87.0 on a trusted PATH, run
 `python3 tools/preflight.py` from the checkout. Use `--offline` with
 a populated cache. The command requires the checked-in lockfile and
 runs the Pixi tasks for command tests, repository checks and the strict
@@ -149,7 +149,7 @@ process. A separately launched interpreter needs its own warning policy.
 
 ## Python complexity
 
-The assurance job runs Ruff 0.15.10 on every tracked Python file.
+The assurance job runs Ruff 0.17.8 on every tracked Python file.
 The McCabe limit is 10 per function. To see the raw findings from the
 repository root, run this command in Bash.
 
@@ -159,7 +159,7 @@ git ls-files -z -- '*.py' | xargs -0 ruff check --isolated --no-cache --ignore-n
 
 ## Python dependency advisories
 
-The assurance workflow verifies OSV-Scanner 2.7.1 and downloads a fresh
+The assurance workflow verifies OSV-Scanner 2.8.1 and downloads a fresh
 PyPI advisory database. It compares locally against the installed Python
 distributions in the locked Pixi environment. Native Conda libraries and
 tools installed outside this environment need separate review.

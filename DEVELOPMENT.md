@@ -10,7 +10,7 @@ SCPN-QC-FOUNDATION-TOOLS — Development instructions
 
 # Development environment
 
-Use Pixi 0.86.0 on Linux x86-64. From this checkout run the following
+Use Pixi 0.87.0 on Linux x86-64. From this checkout run the following
 command to install the locked tools and check licensing and spelling and
 run the test suite.
 
@@ -47,12 +47,12 @@ Run `pixi run --locked docs` and open `site/index.html`. The build replaces
 `site/`. Keep only publishable material in `handbook/`. Add new pages to
 `mkdocs.yml` and the relative links in `handbook/llms.txt`.
 
-For a separate browser audit use Python with Playwright 1.58.0, Chromium
-and `axe.min.js` from the axe-core 4.14.1 npm package. The script checks the
-engine digest before loading it. Run the following with local file paths.
+The locked environment includes Playwright. Set `axe_js` to the local path
+of `axe.min.js` from axe-core 4.14.1 and `chromium` to the path of the
+Chromium executable. The audit verifies the script digest before loading it.
 
 ```sh
-python scripts/check_site.py "$axe_js" "$chromium"
+pixi run --locked python scripts/check_site.py "$axe_js" "$chromium"
 ```
 
 The audit checks navigation, horizontal overflow and automated accessibility

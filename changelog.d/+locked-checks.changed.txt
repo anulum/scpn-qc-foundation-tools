@@ -1,0 +1,1 @@
+The hosted checks use the same Ruff release in both jobs. The browser audit now runs with the locked Playwright installation.
