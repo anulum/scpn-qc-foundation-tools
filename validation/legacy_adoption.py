@@ -10,19 +10,13 @@
 from __future__ import annotations
 
 import argparse
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from adopt import FACTS, PINS, adopt, verify
+from validation import RELEASES
 
-RELEASES = (
-    ("0.2.0", 9),
-    ("0.2.1", 9),
-    ("0.2.2", 10),
-    ("0.2.3", 10),
-    ("0.2.4", 10),
-    ("0.2.5", 10),
-)
 CURRENT = "0.3.1"
 Image = dict[Path, tuple[bytes, int, int]]
 
@@ -45,67 +39,60 @@ def snapshot(root: Path) -> Image:
     }
 
 
-def check(root: Path, release: str, count: int) -> Image:
-    """Require a read-only verification against the original release pin."""
-    installed = snapshot(root)
-    if verify(root, release, PINS[release][0]) != count or snapshot(root) != installed:
-        raise AssertionError(
-            f"Verification failed or changed the receiver for {release}"
-        )
-    return installed
+class ArchivedAdoption(unittest.TestCase):
+    """Compare direct and sequential installations from one original Git source."""
 
+    def __init__(self, source: Path) -> None:
+        """Keep the archive explicit for both the test runner and the CLI."""
+        super().__init__("runTest")
+        self.source = source
 
-def repeat(root: Path, source: Path, release: str, count: int) -> None:
-    """Reinstall a pinned release and refuse the earliest version after each upgrade."""
-    revision = PINS[release][0]
-    adopt(root, release, revision, source)
-    before = check(root, release, count)
-    adopt(root, release, revision, source)
-    if snapshot(root) != before:
-        raise AssertionError(f"Installing {release} twice changed the receiver")
-    if (
-        release == "0.2.1"
-        and b"def check_release_workflow("
-        not in (root / "tools/workflow_rules.py").read_bytes()
-    ):
-        raise AssertionError("The 0.2.1 workflow check is missing")
-    earliest = RELEASES[0][0]
-    if release != earliest:
-        try:
-            adopt(root, earliest, PINS[earliest][0], source)
-        except ValueError as error:
-            if str(error) != "refusing a downgrade":
-                raise
-        else:
-            raise AssertionError(f"Accepted a downgrade from {release}")
-        if snapshot(root) != before:
-            raise AssertionError(f"A downgrade attempt changed {release}")
+    def check(self, root: Path, release: str, count: int) -> Image:
+        """Require a read-only verification against the original release pin."""
+        installed = snapshot(root)
+        self.assertEqual(verify(root, release, PINS[release][0]), count, release)
+        self.assertEqual(snapshot(root), installed, f"Verification changed {release}")
+        return installed
 
+    def repeat(self, root: Path, release: str, count: int) -> None:
+        """Repeat a pinned installation and check refusal after each upgrade."""
+        revision = PINS[release][0]
+        adopt(root, release, revision, self.source)
+        before = self.check(root, release, count)
+        adopt(root, release, revision, self.source)
+        self.assertEqual(snapshot(root), before, f"Reinstallation changed {release}")
+        if release == "0.2.1":
+            self.assertIn(
+                b"def check_release_workflow(",
+                (root / "tools/workflow_rules.py").read_bytes(),
+            )
+        earliest = RELEASES[0][0]
+        if release != earliest:
+            with self.assertRaisesRegex(ValueError, "^refusing a downgrade$"):
+                adopt(root, earliest, PINS[earliest][0], self.source)
+            self.assertEqual(snapshot(root), before, f"Downgrade changed {release}")
 
-def upgrade(root: Path) -> dict[Path, bytes]:
-    """Install the current pin and return its complete verified contents."""
-    adopt(root, CURRENT, PINS[CURRENT][0])
-    return {key: entry[0] for key, entry in check(root, CURRENT, 10).items()}
+    def upgrade(self, root: Path) -> dict[Path, bytes]:
+        """Install the current pin and return its complete verified contents."""
+        adopt(root, CURRENT, PINS[CURRENT][0])
+        return {key: entry[0] for key, entry in self.check(root, CURRENT, 10).items()}
 
-
-def replay(source: Path) -> None:
-    """Compare direct and sequential upgrades with a clean installation."""
-    with TemporaryDirectory() as folder:
-        reference = upgrade(consumer(folder))
-    with TemporaryDirectory() as folder:
-        chain = consumer(folder)
-        for release, count in RELEASES:
-            repeat(chain, source, release, count)
-            with TemporaryDirectory() as separate:
-                direct = consumer(separate)
-                adopt(direct, release, PINS[release][0], source)
-                check(direct, release, count)
-                if upgrade(direct) != reference:
-                    raise AssertionError(f"The upgrade from {release} differs")
-            print(f"{release} {PINS[release][0]} {count} verified")
-        if upgrade(chain) != reference:
-            raise AssertionError("The sequential upgrade differs")
-        print(f"{CURRENT} {PINS[CURRENT][0]} 10 verified")
+    def runTest(self) -> None:
+        """Compare each upgrade with a clean installation and report the exact pin."""
+        with TemporaryDirectory() as folder:
+            reference = self.upgrade(consumer(folder))
+        with TemporaryDirectory() as folder:
+            chain = consumer(folder)
+            for release, count in RELEASES:
+                self.repeat(chain, release, count)
+                with TemporaryDirectory() as separate:
+                    direct = consumer(separate)
+                    adopt(direct, release, PINS[release][0], self.source)
+                    self.check(direct, release, count)
+                    self.assertEqual(self.upgrade(direct), reference, release)
+                print(f"{release} {PINS[release][0]} {count} verified")
+            self.assertEqual(self.upgrade(chain), reference, "sequential upgrade")
+            print(f"{CURRENT} {PINS[CURRENT][0]} 10 verified")
 
 
 if __name__ == "__main__":
@@ -116,4 +103,6 @@ if __name__ == "__main__":
         required=True,
         help="local Git repository containing all six 0.2 release commits",
     )
-    replay(parser.parse_args().source.resolve(strict=True))
+    trial = ArchivedAdoption(parser.parse_args().source.resolve(strict=True))
+    outcome = unittest.TextTestRunner().run(trial)
+    raise SystemExit(int(not outcome.wasSuccessful()))

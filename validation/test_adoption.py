@@ -18,6 +18,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from adopt import FACTS, MANIFEST, PINS, adopt, verify
+from validation import RELEASES
+from validation.consumer import check_installation, check_refusal, prepare
 
 
 class Adoption(unittest.TestCase):
@@ -69,7 +71,7 @@ class Adoption(unittest.TestCase):
         """Keep the verified 0.3.1 receipt for every earlier issued pin."""
         self.install()
         before = self.snapshot()
-        for release in ("0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.2.4", "0.2.5"):
+        for release, _ in RELEASES:
             with self.subTest(release=release):
                 with self.assertRaisesRegex(ValueError, "^refusing a downgrade$"):
                     self.install(release)
@@ -462,3 +464,75 @@ class Adoption(unittest.TestCase):
         (self.root / "tools").rename(self.root / "other")
         (self.root / "tools").symlink_to(self.root / "other")
         self.refuse("unsafe target directory")
+
+    def test_receiving_project_contract(self) -> None:
+        """Refuse a wrong receipt or a change to either consumer-owned file."""
+        local = self.root / "tools/preflight.py"
+        preflight = Path(__file__).resolve().parents[1] / "tools/preflight.py"
+        local.write_bytes(
+            preflight.read_bytes().replace(b"SCPN-QC-FOUNDATION-TOOLS", b"EXAMPLE", 1)
+        )
+        facts = (self.root / FACTS).read_bytes()
+        original = local.read_bytes()
+        self.install()
+        check_installation(self.root, facts, original)
+        receipt = json.loads(self.manifest.read_bytes())
+        for path, data, reason in (
+            (
+                self.manifest,
+                json.dumps(receipt | {"release": "0.2.5"}).encode(),
+                "receipt",
+            ),
+            (self.manifest, json.dumps(receipt | {"files": {}}).encode(), "receipt"),
+            (self.root / FACTS, facts + b"# edit\n", "consumer facts"),
+            (local, original + b"# edit\n", "consumer preflight"),
+        ):
+            with self.subTest(file=path.name, reason=reason):
+                clean = path.read_bytes()
+                path.write_bytes(data)
+                before = self.snapshot()
+                with self.assertRaisesRegex(RuntimeError, reason):
+                    check_installation(self.root, facts, original)
+                self.assertEqual(self.snapshot(), before)
+                path.write_bytes(clean)
+        check_installation(self.root, facts, original)
+        self.assertEqual(verify(self.root, "0.3.1", PINS["0.3.1"][0]), 10)
+
+    def test_refusal_requires_the_edited_file(self) -> None:
+        """Distinguish a clean tree and an unrelated edit from the expected refusal."""
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            prepare(root)
+            adopt(root, "0.3.1", PINS["0.3.1"][0])
+            command = [
+                sys.executable,
+                "-B",
+                "-W",
+                "error",
+                str(root / "tools/check_shared_tools.py"),
+                "--root",
+                folder,
+                "--json",
+            ]
+            clean = self.run_command(command)
+            self.assertEqual(clean.returncode, 0, clean.stderr)
+            with self.assertRaisesRegex(RuntimeError, "not rejected as expected"):
+                check_refusal(clean)
+            other = root / "tools/workflow_rules.py"
+            data = other.read_bytes()
+            other.write_bytes(data + b"# changed\n")
+            unrelated = self.run_command(command)
+            self.assertEqual(unrelated.returncode, 2, unrelated.stderr)
+            self.assertIn(
+                {
+                    "code": "shared_file_differs_from_release",
+                    "path": "tools/workflow_rules.py",
+                },
+                json.loads(unrelated.stdout)["reasons"],
+            )
+            with self.assertRaisesRegex(RuntimeError, "not rejected as expected"):
+                check_refusal(unrelated)
+            other.write_bytes(data)
+            edited = root / "tools/foundation_facts.py"
+            edited.write_bytes(edited.read_bytes() + b"# changed\n")
+            check_refusal(self.run_command(command))
