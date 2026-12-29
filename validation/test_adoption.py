@@ -311,7 +311,7 @@ class Adoption(unittest.TestCase):
         """Reject an incomplete archive even when Git resolves the pinned commit."""
         with TemporaryDirectory() as tmp:
             source = Path(tmp)
-            revision = PINS["0.2.0"][0]
+            revision = PINS["0.3.1"][0]
             git = shutil.which("git")
             if git is None:
                 self.fail("Git is required for the source archive")
@@ -327,9 +327,13 @@ class Adoption(unittest.TestCase):
                 "tools/workflow_rules.py export-ignore\n"
             )
             before = self.snapshot()
-            with self.assertRaisesRegex(ValueError, "source inventory differs"):
-                adopt(self.root, "0.2.0", revision, source)
+            times = {path: path.stat().st_mtime_ns for path in before}
+            with self.assertRaisesRegex(
+                ValueError, "^source inventory differs from pin$"
+            ):
+                adopt(self.root, "0.3.1", revision, source)
             self.assertEqual(self.snapshot(), before)
+            self.assertEqual({path: path.stat().st_mtime_ns for path in before}, times)
 
     def test_cli_written_paths(self) -> None:
         """The command reports exactly the pinned members and their receipt."""

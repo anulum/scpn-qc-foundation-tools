@@ -147,7 +147,10 @@ def _templates(source: Path, revision: str, release: str) -> dict[str, bytes]:
         else:
             with cast(BinaryIO, archive.extractfile("shared-files.toml")) as stream:
                 inventory = tomllib.load(stream)["files"]
-            members = [archive.getmember(name) for name in inventory]
+            try:
+                members = [archive.getmember(name) for name in inventory]
+            except KeyError as error:
+                raise ValueError("source inventory differs from pin") from error
         for item in members:
             with cast(BinaryIO, archive.extractfile(item)) as stream:
                 files[item.name] = stream.read()
