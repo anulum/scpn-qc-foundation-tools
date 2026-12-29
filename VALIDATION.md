@@ -12,29 +12,42 @@ SCPN-QC-FOUNDATION-TOOLS — Validation guide
 
 ## Local checks
 
-Run from a trusted checkout on Linux x86-64 with Python 3.11 or later
-and Pixi 0.86.0 available on PATH. Adoption tests need the original Git
-objects for releases 0.2.0 through 0.2.5 and the 0.3.1 template source
-`e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4`. A source archive lacks those
-objects. If a separate trusted repository holds them, make its object
-directory available to the test process before starting the checks.
+Use a trusted, full clone of the default branch on Linux x86-64 with
+Python 3.11 or later, Git and Pixi 0.86.0 on PATH. Run the following
+commands from the repository root. A shallow clone or a source archive
+can lack the commits required for these checks.
 
 ```sh
-export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C "$source" rev-parse --path-format=absolute --git-path objects)"
+set -eu
+git cat-file -e 'e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4^{commit}'
+git cat-file -e '4ed736b23ae74d15dcb579e2a3b8c5a8e1753e76^{commit}'
+pixi run --locked test-adoption
+pixi run --locked test
+pixi run --locked test-adoption-protocol
+pixi run --locked python -IB -W error scripts/check_examples.py --doctest README.md
 ```
 
-The installed command can [verify existing files](INSTALL.md#check-installed-files-without-git)
-without these objects.
+The [README example](README.md#rehearse-the-next-receipt) installs the
+0.3.1 candidate before verifying it. The installed command can
+[verify existing files](INSTALL.md#check-installed-files-without-git)
+without a Git checkout.
+
+### Check archived releases
+
+A clone of the public history cannot install 0.2.0 through 0.2.5. Keep
+the six original commits in a separate trusted Git repository. To test
+compatibility, set `source` to its absolute path and run the command below
+from the new checkout. It uses the original commits only as input.
 
 ```sh
-python3 tools/preflight.py
+python3 -B -W error -m validation.legacy_adoption --source "${source:?Set the archive path}"
 ```
 
-With a populated cache, add `--offline`. A successful run returns 0
-and builds `site/index.html` from `handbook/`. The architecture documents
-under `docs/` are repository references. Review their links separately.
-A missing lockfile or failed task must stop the run. A site left by an
-earlier build cannot establish success.
+The command verifies each installation and repeat, refuses downgrades
+and compares six direct upgrades and one sequential upgrade with a clean
+0.3.1 installation. It prints a verified line for each of the seven
+versions. A missing original revision stops the run. Keep the archived
+objects separate from the new checkout.
 
 ## Verify the producer inventory
 
@@ -58,11 +71,10 @@ templates. Leave the receiving project's facts and preflight in place.
 
 ## What the result covers
 
-Run `pixi run --locked test-adoption` for installation, upgrades,
-offline verification and refusal cases. Run `pixi run --locked test` to exercise the 0.2.0
-snapshot in a temporary project.
-The rehearsal checks the manifest, preserves the consumer preflight,
-runs the shared checks and changes a managed file to confirm rejection.
+The `test-adoption` task covers installation, upgrades, offline verification
+and refusal cases. The `test` task installs 0.3.1 in a temporary project.
+It checks the receipt, preserves the project facts and local preflight,
+runs the shared checks and changes one file to confirm rejection.
 A successful run ends with `Modified release refused`.
 
 Run `pixi run --locked test-adoption-protocol` from a checkout with full Git
@@ -92,8 +104,8 @@ receipt again. The test models file contents after interruptions. It
 establishes neither atomic writes nor automatic recovery from power loss.
 
 The consumer still needs to run its own pin maintenance tests with
-`command_runner` and release tests with `workflow_yaml` when present. A successful rehearsal cannot establish that an existing
-project’s configuration or provenance receipts are correct.
+`command_runner` and release tests with `workflow_yaml` when present. Check each project's
+configuration and provenance receipts separately.
 
 Run the separate [scanner and hook checks](CHECKS.md) as applicable.
 Record the commit and command with each result. The [architecture](ARCHITECTURE.md)

@@ -15,71 +15,77 @@ Computing Systems repositories. Adoption writes into a receiving checkout.
 
 [Build and test the standalone installer](INSTALL.md)
 
+## Rehearse the next receipt
+
+Use a trusted, full Git clone of the default branch with Python 3.11 or
+later and Git on PATH. From the repository root, run this example in a
+Python session. It installs the 0.3.1 candidate in a temporary directory,
+checks the ten managed files and removes the temporary directory on exit.
+
+```pycon
+>>> import json
+>>> import subprocess
+>>> import sys
+>>> from pathlib import Path
+>>> from tempfile import TemporaryDirectory
+>>> revision = "e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4"
+>>> with TemporaryDirectory() as folder:
+...     consumer = Path(folder)
+...     (consumer / "tools").mkdir()
+...     (consumer / "tests").mkdir()
+...     facts = consumer / "tools/foundation.toml"
+...     _ = facts.write_text('[repository]\nname = "EXAMPLE"\n', encoding="utf-8")
+...     command = [
+...         sys.executable, "-I", "adopt.py", folder,
+...         "--release", "0.3.1", "--revision", revision,
+...     ]
+...     paths = subprocess.check_output(command, text=True, timeout=60)
+...     result = subprocess.check_output(command + ["--verify-only"], timeout=60)
+...     print(len(paths.splitlines()), json.loads(result)["verified"])
+11 10
+
+```
+
+The installer reports eleven paths including `tools/shared-tools.json`.
+Each project keeps its own `tools/foundation.toml` and `tools/preflight.py`.
+The 0.3.1 candidate replaces the 0.3.0 draft. Three tools have new digests
+after formatting. The installer can still verify an existing 0.3.0 receipt
+and refuses to install that draft. A successful check establishes file
+integrity. Adoption and release approval are separate decisions.
+
 ## Check an existing installation
 
-Use `--verify-only` to check the consumer's receipt and files without
-Git or a source checkout. Choose the expected version and full commit
-from a trusted record. For example, to check version 0.2.5, run
+Use `--verify-only` with the expected release and its full source commit.
+For an existing 0.2.5 installation, set `consumer` to the receiving project
+and run the following command from the producer checkout.
 
 ```sh
 python3 -I adopt.py "$consumer" --verify-only --release 0.2.5 \
     --revision 533c248e3d9f12653a9aed279df77bb92b30135f
 ```
 
-The command checks releases 0.2.0 through 0.2.5. For 0.2.5, it prints
-`{"verified": 10}` on success. A different version, missing file or
-local edit causes the command to fail. It leaves the checkout unchanged.
-Verification covers only the files listed in the pinned inventory.
-
-## Rehearse the next receipt
-
-For a disposable project, the development installer also recognises the
-0.3.1 candidate. Its ten shared templates come from the following source
-commit. The producer's own preflight stays outside the inventory. Each
-receiver keeps its own `tools/preflight.py` and `tools/foundation.toml`.
-
-```sh
-python3 -I adopt.py "$consumer" --verify-only --release 0.3.1 \
-    --revision e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4
-```
-
-This checks a candidate already installed for testing. Version 0.3.1
-replaces the 0.3.0 draft. Three tools have new file digests after formatting.
-The installer can still verify a 0.3.0 receipt, but refuses to install that
-draft. Use the new revision only with the new receipt. A successful check
-does not establish that a version has been released or approved for adoption.
-
-## Verify before adoption
-
-Run `python3 tools/preflight.py` in a trusted checkout with Python 3.11
-or later and Pixi 0.86.0. The [validation guide](VALIDATION.md) explains
-the disposable consumer rehearsal. Use a clean, disposable target for
-any manual run of `adopt.py`. Supply the exact version and full commit
-from an independently reviewed source. Review the changes before accepting them.
+The command prints `{"verified": 10}` for a matching 0.2.5 receipt.
+It checks the pinned inventory without Git or writes. A different version,
+missing file or local edit causes the command to fail. For a machine
+without the producer checkout, use the [installed command](INSTALL.md#check-installed-files-without-git).
 
 ## Install a pinned snapshot
 
-Start with a trusted Git checkout of the producer containing the selected
-commit. Prepare the consumer's `tools/foundation.toml` and the `tests/`
-directory. Pass the actual consumer directory. Both the command and the
-Python API reject a symbolic link as the destination root.
+Use a disposable receiving project with a real directory for each of
+`tools/` and `tests/`. Set the repository name in `tools/foundation.toml`.
+Review the source revision before installation. A clone of the public
+history cannot install versions 0.2.0 through 0.2.5. Reinstallation needs
+the exact original Git commit. Use `--source "$producer"` to select a
+trusted local repository that contains the commit.
 
-Before adopting a release or backing up its source, check that the source
-contains the exact pinned commit. A clone of the default branch alone
-may omit earlier releases. After restoring a backup, repeat the check
-in the restored repository. The following example selects version 0.2.1.
+The installer checks the requested pin and the existing receipt before
+reading the source. It refuses downgrades, local changes to managed files
+and collisions with unmanaged paths. A missing template stops installation.
+An interrupted write can leave a partial update. Inspect the changes and
+run the receiving project's own checks before adoption.
 
-```sh
-python3 -I adopt.py "$consumer" --release 0.2.1 --revision 84443ab306fbc33545dc62491f43647b878714f6
-```
-
-Use `--source "$producer"` if the source commit lives in another local
-Git repository. An unavailable commit stops installation. The installer
-checks the selected file map and any existing installation before writing.
-It refuses older versions, edits to managed files and collisions with
-unmanaged paths. It preserves the consumer's facts and local preflight.
-Use a disposable copy because an interrupted write can leave a partial
-installation. Inspect the diff and run the consumer's checks before use.
+The [validation guide](VALIDATION.md) covers the clean checkout and the
+separate compatibility check with archived releases.
 
 [Architecture](ARCHITECTURE.md) · [Checks](CHECKS.md) · [Security](SECURITY.md)
 · [Licence](LICENSE) · [Notice](NOTICE.md)

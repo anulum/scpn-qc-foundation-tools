@@ -43,6 +43,15 @@ jobs:
     - name: Exercise commit rules with Hypothesis, pytest-randomly and typeguard
       shell: bash
       run: '"$RUNNER_TEMP/pixi" run --locked test-properties'
+    - name: Check pinned installations and refusal cases
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked test-adoption'
+    - name: Exercise a new consumer and the README example
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/pixi" run --locked test
+        "$RUNNER_TEMP/pixi" run --locked python -IB -W error scripts/check_examples.py --doctest README.md
     - name: Exercise adoption, recovery and the generated receipt
       shell: bash
       run: '"$RUNNER_TEMP/pixi" run --locked test-adoption-protocol'
