@@ -1,0 +1,1 @@
+Both build profiles now use Hatchling 1.33.0 with the same Python 3.11 minimum.

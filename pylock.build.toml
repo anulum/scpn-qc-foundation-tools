@@ -19,9 +19,9 @@ wheels = [
 
 [[packages]]
 name = "hatchling"
-version = "1.32.4"
+version = "1.33.0"
 wheels = [
-  { url = "https://files.pythonhosted.org/packages/5f/80/91f51f439c05d4ec4623c22928ce16a938d6d793bf709477830823497859/hatchling-1.32.4-py3-none-any.whl", upload-time = 2026-09-20T22:48:44Z, size = 78748, hashes = { sha256 = "08ecf7548fb48205e7f213d70c71e67b8271b7242093dc3f1da578b42c734a2c" } },
+  { url = "https://files.pythonhosted.org/packages/32/64/4afe5dd77b2939a93e8c9513f8082dbd049ecba9c1484a379a0f6ae29d6b/hatchling-1.33.0-py3-none-any.whl", upload-time = 2026-10-28T02:27:29Z, size = 78750, hashes = { sha256 = "415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d" } },
 ]
 
 [[packages]]

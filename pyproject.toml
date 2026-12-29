@@ -7,7 +7,7 @@
 # SCPN-QC-FOUNDATION-TOOLS — Python verification settings
 
 [build-system]
-requires = ["hatchling==1.32.4", "trove-classifiers>=2021.2.28"]
+requires = ["hatchling==1.33.0", "trove-classifiers>=2021.2.28"]
 build-backend = "hatchling.build"
 
 [project]
@@ -24,7 +24,7 @@ dependencies = []
 scpn-qc-foundation-tools = "scpn_qc_foundation_tools.__main__:main"
 
 [dependency-groups]
-build = ["hatchling==1.32.4", "trove-classifiers>=2021.2.28"]
+build = ["hatchling==1.33.0", "trove-classifiers>=2021.2.28"]
 assurance = ["validate-pyproject==0.27", "packaging==26.4"]
 
 [tool.hatch.build.targets.sdist]
