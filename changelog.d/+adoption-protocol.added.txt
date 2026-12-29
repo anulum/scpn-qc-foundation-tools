@@ -1,0 +1,1 @@
+The installation tests now cover upgrades from 0.2.5, the generated receipt, detection of incomplete writes and recovery from a verified copy.

@@ -65,6 +65,32 @@ The rehearsal checks the manifest, preserves the consumer preflight,
 runs the shared checks and changes a managed file to confirm rejection.
 A successful run ends with `Modified release refused`.
 
+Run `pixi run --locked test-adoption-protocol` from a checkout with full Git
+history. The task runs the state machine, the receipt comparison and the
+upgrade from 0.2.5 in temporary directories. The 0.3.0 case uses the
+installer from the 0.3.1 template revision to read the superseded draft.
+The reference file under `validation/__snapshots__` is reviewed input.
+
+### Reproducing the issued installation
+
+The receipt in `validation/fixtures/0.2.5/tools/shared-tools.json` is the
+one installed at CONFORMANCE-WITNESS revision
+`3406761dd909c9ab191a511972d872bc8adc0653`. Four templates differ from
+0.3.1. Their files ending in `.py.txt` hold the original bytes from
+`533c248e3d9f12653a9aed279df77bb92b30135f`. The other six come from
+`e8bf98bdbbdbbdb2cc0c33c4fe1d8dc47eda4ac4`. The test checks every digest
+against the issued receipt before rendering a disposable project. These
+fixtures serve only to reconstruct that example. Keep the original source
+for each issued revision if you need to reinstall it.
+
+The installer writes four changed templates followed by the new receipt.
+The test reconstructs the four states between writes and five states with
+an incomplete file. Each must fail verification for both versions and
+refuse a retry without further edits. In a disposable trial, discard the
+incomplete copy and restore a verified backup before retrying. Check the
+receipt again. The test models file contents after interruptions. It
+establishes neither atomic writes nor automatic recovery from power loss.
+
 The consumer still needs to run its own pin maintenance tests with
 `command_runner` and release tests with `workflow_yaml` when present. A successful rehearsal cannot establish that an existing
 project’s configuration or provenance receipts are correct.

@@ -117,6 +117,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/smmap-5.0.3-pyhcf101f3_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/sortedcontainers-2.4.0-pyhd8ed1ab_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/stevedore-5.10.0-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/syrupy-7.0.4-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomlkit-0.15.3-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/towncrier-26.9.0-pyhd8ed1ab_0.conda
@@ -1538,6 +1539,17 @@ packages:
   run_exports: {}
   size: 42257
   timestamp: 1794691390120
+- conda: https://conda.anaconda.org/conda-forge/noarch/syrupy-7.0.4-pyhd8ed1ab_0.conda
+  sha256: e24646b6df462c973bda9d5feb8e1a1dd793c630c605cc6f7bac40519f45da86
+  md5: 5533b65badba046cd75994ebed40dee4
+  depends:
+  - pytest >=8.0.0
+  - python >=3.11,<4.0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 63135
+  timestamp: 1796606615482
 - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
   sha256: 93b6f517fb7adff00b62be02b798d384a1b34d0e368fdb576fb248bcb3bb9ec7
   md5: 36d6a162326c52d6339c8b606f43932d

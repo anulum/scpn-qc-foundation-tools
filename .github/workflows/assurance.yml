@@ -28,6 +28,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
+        fetch-depth: 0
     - name: Verify Pixi and run the locked Bandit and typing checks
       shell: bash
       run: |
@@ -42,6 +43,9 @@ jobs:
     - name: Exercise commit rules with Hypothesis, pytest-randomly and typeguard
       shell: bash
       run: '"$RUNNER_TEMP/pixi" run --locked test-properties'
+    - name: Exercise adoption, recovery and the generated receipt
+      shell: bash
+      run: '"$RUNNER_TEMP/pixi" run --locked test-adoption-protocol'
     - name: Check commit message test sensitivity
       shell: bash
       run: '"$RUNNER_TEMP/pixi" run --locked test-mutations'

@@ -27,6 +27,7 @@ playwright-python = ">=1.66.1,<2"
 hypothesis = ">=6.177.3,<7"
 pytest-randomly = ">=5.1.0,<6"
 typeguard = ">=4.7.0,<5"
+syrupy = "==7.0.4"
 
 [tasks]
 typecheck = "python -I -B -m mypy --config-file pyproject.toml"
@@ -60,6 +61,30 @@ docs = "mkdocs build --strict"
 licenses = "reuse --no-multiprocessing lint"
 spelling = "typos"
 test = "python -B -W error validation/consumer.py"
+test-adoption-protocol = { cmd = [
+  "python",
+  "-I",
+  "-B",
+  "-W",
+  "error",
+  "-m",
+  "pytest",
+  "-W",
+  "error",
+  "-p",
+  "no:cacheprovider",
+  "-p",
+  "pytest_randomly",
+  "-p",
+  "_hypothesis_pytestplugin",
+  "-p",
+  "syrupy",
+  "-o",
+  "pythonpath=.",
+  "--snapshot-ignore-file-extensions=license",
+  "--hypothesis-show-statistics",
+  "validation/adoption_protocol.py",
+], env = { PYTEST_DISABLE_PLUGIN_AUTOLOAD = "1", HYPOTHESIS_STORAGE_DIRECTORY = ".pixi/hypothesis" } }
 test-adoption = "python -B -W error -m unittest discover -s validation -p test_adoption.py"
 templates = "python -ISB -W error scripts/check_templates.py"
 test-templates = "python -ISB -W error -m unittest discover -s scripts -p test_templates.py"
@@ -77,6 +102,7 @@ check = { depends-on = [
   "spelling",
   "test",
   "test-adoption",
+  "test-adoption-protocol",
   "templates",
   "test-templates",
 ] }
