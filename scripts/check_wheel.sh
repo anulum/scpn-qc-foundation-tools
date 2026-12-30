@@ -90,7 +90,10 @@ rc=0
 "$cli" consumer --release 0.2.0 --revision "$revision" >denied 2>reason || rc=$?
 test "$rc" = 2
 test ! -s denied
-grep -q -- '--source.*--verify-only.*required' reason
+# Python words and orders this refusal differently between releases.
+for word in --source --verify-only required; do
+    grep -q -- "error:.*$word" reason
+done
 rc=0
 "$bin/python" -IB -m scpn_qc_foundation_tools consumer --source "$root" \
     --release 0.2.0 --revision "$revision" >denied 2>reason || rc=$?
