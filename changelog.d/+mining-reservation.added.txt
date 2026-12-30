@@ -1,0 +1,1 @@
+Publish the text and data mining reservation in the README and the notice without changing the licence.

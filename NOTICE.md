@@ -21,3 +21,19 @@ The Free Software Foundation, Inc. published the [GNU Affero General
 Public License, version 3](https://www.gnu.org/licenses/agpl-3.0.txt)
 in 2007. This repository includes the licence document in
 [`LICENSE`](LICENSE) and [the REUSE licence directory](LICENSES/AGPL-3.0-or-later.txt).
+
+## Text and data mining reservation
+
+The rightsholder, Miroslav Šotek (ANULUM), expressly reserves the use of the
+works in this repository for text and data mining, including the collection of
+this content for, and its use in, training, fine-tuning or evaluating machine
+learning and artificial intelligence models, in accordance with Article 4(3) of
+Directive (EU) 2019/790 and the national provisions transposing it.
+
+No permission for such use has been granted beyond what the licence in
+`LICENSE` grants. This reservation does not change that licence: uses the
+licence permits remain permitted on its terms, including its attribution and
+share-alike conditions.
+
+Reservation made on 2026-12-30. Requests for permission: contact the
+rightsholder through the contact listed in this repository.
