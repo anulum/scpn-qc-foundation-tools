@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# SCPN-QC-FOUNDATION-TOOLS — Check the locked reference proof
+
+name: Lock proof
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lock-proof-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  lean:
+    name: Check the lock proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+        name: Audit network access
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        name: Check out the repository
+        with:
+          persist-credentials: false
+      - name: Check the locked references and their axioms
+        shell: bash
+        working-directory: proofs
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.37.1'
+          test "$(tail -n 1 LockedReferences.lean)" = '#check_lock_proofs'
+          tools=$(mktemp -d "$RUNNER_TEMP/lean.XXXXXXXX")
+          archive="$tools/lean.tar.zst"
+          timeout --kill-after=5s 600s curl -q --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --connect-timeout 30 \
+            --max-time 540 --retry 2 --max-filesize 661235214 --output "$archive" \
+            https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst
+          test "$(stat -c %s "$archive")" = 661235214
+          digest=dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --strict -
+          tar --zstd --no-same-owner -xf "$archive" --strip-components=1 -C "$tools"
+          test -x "$tools/bin/lean"
+          export PATH="$tools/bin:$PATH"
+          test "$(command -v lean)" = "$tools/bin/lean"
+          lean --version
+          lean -DwarningAsError=true LockedReferences.lean

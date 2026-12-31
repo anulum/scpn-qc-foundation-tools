@@ -7,6 +7,10 @@
 -- SCPN-QC-FOUNDATION-TOOLS — Locked package references
 
 import Init
+import Lean.DocString
+import Lean.Elab.Command
+
+set_option linter.missingDocs true
 
 namespace LockedReferences
 
@@ -40,3 +44,33 @@ theorem noRepeatedReference {records refs : List String} (unique : records.Nodup
   (complete unique size covers).nodup unique
 
 end LockedReferences
+
+/-- info: 'LockedReferences.complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LockedReferences.complete
+
+/-- info: 'LockedReferences.noRepeatedReference' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LockedReferences.noRepeatedReference
+
+/-- Check every proof in this file after the last declaration. -/
+elab "#check_lock_proofs" : command => do
+  let env ← Lean.getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for (name, info) in env.constants.map₂.toList do
+    if info.isAxiom then
+      throwError "Unexpected axiom {name}"
+    if info.isTheorem then
+      for used in ← Lean.collectAxioms name do
+        unless allowed.contains used do
+          throwError "{name} uses {used}"
+      let doc ← Lean.findDocString? env name
+      if (doc.getD "").trimAscii.isEmpty then
+        throwError "Missing documentation for {name}"
+  let some stop := (← Lean.getRef).getTailPos?
+    | throwError "Cannot locate the end of the proof check"
+  let input := (← Lean.getFileMap).source
+  unless (String.Pos.Raw.extract input stop input.rawEndPos).trimAscii.isEmpty do
+    throwError "Keep the proof check at the end of the file"
+
+#check_lock_proofs

@@ -1,0 +1,1 @@
+Verify the assumptions and documentation of every theorem in the lock proof with the pinned Lean compiler.

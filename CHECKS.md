@@ -252,6 +252,21 @@ Keep the minimal failing example from Hypothesis for a regression test.
 Run `cd proofs && lean -DwarningAsError=true LockedReferences.lean` with
 the pinned Lean toolchain. The proof uses only Lean's core library.
 
+The Lock proof workflow runs this command on pull requests, pushes to
+main and manual runs. It checks the size and SHA-256 of the pinned Lean
+archive before extracting it.
+
+The two original theorems each have an exact list of expected axioms.
+Lean compares the output of `#print axioms` with each list. The final
+`#check_lock_proofs` command checks every theorem in this file, including
+private theorems. Each needs documentation and may depend only on
+`propext`, `Classical.choice` and `Quot.sound`. The file may declare no new
+axioms.
+
+Add declarations before the final command. CI also checks that the file
+ends with that command. Review changes to the checks and the proofs
+together.
+
 The lock reviewer rejects duplicate record URLs. It checks that the list
 of environment references has the same length and covers every record.
 The proof shows that these conditions force each URL to appear exactly
