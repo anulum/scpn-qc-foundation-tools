@@ -1,17 +1,22 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # SCPN-QC-FOUNDATION-TOOLS — Application and recovery tests
 """Exercise the group installer with temporary receiver files."""
 
 import base64
+import errno
+import gc
 import hashlib
 import json
+import os
+import resource
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +32,7 @@ class Recovery(unittest.TestCase):
     """Verify complete and interrupted transitions with actual disk writes."""
 
     def setUp(self) -> None:
+        """Prepare a temporary checkout with additions, a deletion and a receipt change."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -68,6 +74,39 @@ class Recovery(unittest.TestCase):
         return transfer(
             self.root, project, raw, hashlib.sha256(raw).hexdigest(), action
         )
+
+    def test_failed_flush(self) -> None:
+        """A short first write must leave no debris, warnings or partial update."""
+        tools = self.root / "tools"
+        before = {p: (p.stat(), p.read_bytes()) for p in tools.iterdir()}
+        limit = resource.getrlimit(resource.RLIMIT_FSIZE)
+        opened = set(os.listdir("/dev/fd"))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            try:
+                resource.setrlimit(resource.RLIMIT_FSIZE, (2, limit[1]))
+                with self.assertRaises(OSError) as raised:
+                    self.run_action("apply")
+            finally:
+                resource.setrlimit(resource.RLIMIT_FSIZE, limit)
+            self.assertEqual(raised.exception.errno, errno.EFBIG)
+            del raised
+            gc.collect()
+        self.assertEqual(caught, [])
+        self.assertEqual(set(os.listdir("/dev/fd")), opened)
+        self.assertEqual(set(tools.iterdir()), set(before))
+        for path, (original, content) in before.items():
+            self.assertEqual(path.read_bytes(), content)
+            self.assertEqual(path.stat().st_ino, original.st_ino)
+            self.assertEqual(path.stat().st_mode, original.st_mode)
+            self.assertEqual(path.stat().st_mtime_ns, original.st_mtime_ns)
+        self.assertEqual(self.run_action("check"), 4)
+        self.assertEqual(self.run_action("apply"), 4)
+        self.assertEqual(self.run_action("restore"), 4)
+        self.assertEqual(set(tools.iterdir()), set(before))
+        for path, (original, content) in before.items():
+            self.assertEqual(path.read_bytes(), content)
+            self.assertEqual(path.stat().st_mode, original.st_mode)
 
     def test_replay_and_recovery(self) -> None:
         """The receipt commits last and reversed writes restore bytes and modes."""

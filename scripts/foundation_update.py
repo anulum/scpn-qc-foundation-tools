@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # SCPN-QC-FOUNDATION-TOOLS — Offline application and recovery
@@ -129,16 +129,18 @@ def _replace(path: Path, expected: State, target: State) -> None:
         return
     data, mode = target
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        tmp = Path(stream.name)
+    descriptor, name = tempfile.mkstemp(dir=path.parent)
+    try:
         try:
-            stream.write(data)
-            stream.flush()
-            os.fchmod(stream.fileno(), mode)
-            os.fsync(stream.fileno())
-            os.replace(tmp, path)
+            with os.fdopen(descriptor, "wb", closefd=False) as stream:
+                stream.write(data)
+            os.fchmod(descriptor, mode)
+            os.fsync(descriptor)
         finally:
-            tmp.unlink(missing_ok=True)
+            os.close(descriptor)
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
 
 
 def transfer(root: Path, project: str, raw: bytes, approved: str, action: str) -> int:
